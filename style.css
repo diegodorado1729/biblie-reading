@@ -203,6 +203,7 @@ html.texto-enorme .barra { position: static; }
 .menu-oculto.activo { display: grid; }
 .menu-campo label { display: block; margin-bottom: var(--space-xs); color: var(--color-muted); font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variation-settings: "opsz" 12; }
 .menu-campo select { width: 100%; }
+.menu-aviso { margin: 0; padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); color: var(--color-muted); font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variation-settings: "opsz" 12; line-height: 1.4; }
 
 /* pantallas */
 .pantalla { padding-block: var(--space-xl) var(--space-2xl); }
