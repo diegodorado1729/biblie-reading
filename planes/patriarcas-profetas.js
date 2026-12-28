@@ -62,14 +62,14 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
    },
    {
     dia: 11,
-    lecturabiblica: "Génesis 4:16-5::17",
+    lecturabiblica: "Génesis 4:16-5:17",
     espirituprofecia: "PP 66-70c",
     titulo: "Set y Enoc"
    },
    {
     dia: 12,
     lecturabiblica: "Génesis 5:18-6:2",
-    espirituprofecia: "PP 71a - 77",
+    espirituprofecia: "PP 71a-77",
     titulo: "Set y Enoc"
    },
    {
@@ -93,7 +93,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
    {
     dia: 16,
     lecturabiblica: "Génesis 7:20-24",
-    espirituprofecia: "91-94",
+    espirituprofecia: "PP 91-94",
     titulo: "El diluvio"
     },
     {

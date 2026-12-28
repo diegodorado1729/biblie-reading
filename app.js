@@ -75,9 +75,14 @@ function crearEnlaceReferencia(referencia, tipo, titulo = '') {
     return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-titulo="${escaparHtml(titulo)}" aria-label="Leer ${escaparHtml(texto)} de Elena de White">${escaparHtml(texto)}</button>`;
 }
 
+function planDisponible(plan) {
+    const datos = window.PLANES_DATOS[plan.id];
+    return Boolean(plan.disponible && Array.isArray(datos) && datos.length > 0);
+}
+
 function renderizarPlanes() {
     listaPlanes.innerHTML = PLANES_ENCUENTRO.map(plan => {
-        const disponible = plan.disponible && Array.isArray(window.PLANES_DATOS[plan.id]);
+        const disponible = planDisponible(plan);
         return `
             <button class="franja-plan${disponible ? '' : ' plan-en-preparacion'}"
                     type="button" data-plan="${plan.id}" ${disponible ? '' : 'disabled'}>
@@ -88,13 +93,9 @@ function renderizarPlanes() {
     }).join('');
 }
 
-function entrarAlPlan(id) {
-    const plan = PLANES_ENCUENTRO.find(item => item.id === id);
-    const datos = window.PLANES_DATOS[id];
-    if (!plan || !Array.isArray(datos) || datos.length === 0) return;
-
+function mostrarPlan(plan) {
     planActual = plan;
-    planAnual = datos;
+    planAnual = window.PLANES_DATOS[plan.id];
     semanaActual = 0;
     tituloPlan.textContent = plan.titulo;
     selectorPlanes.classList.add('oculto');
@@ -103,12 +104,55 @@ function entrarAlPlan(id) {
     cargarLecturas();
 }
 
-function salirDelPlan() {
+function mostrarSelector() {
     pantallaApp.classList.add('oculto');
     selectorPlanes.classList.remove('oculto');
     planActual = null;
     planAnual = [];
     semanaActual = 0;
+}
+
+function idDeRuta() {
+    const coincidencia = /^#plan\/([^/?#]+)$/.exec(location.hash);
+    if (!coincidencia) return null;
+    try {
+        return decodeURIComponent(coincidencia[1]);
+    } catch {
+        return null;
+    }
+}
+
+function limpiarHash() {
+    history.replaceState(history.state, '', location.pathname + location.search);
+}
+
+function renderizarRuta() {
+    if (lectorEspiritu.open) lectorEspiritu.close();
+
+    const id = idDeRuta();
+    const plan = id === null ? null : PLANES_ENCUENTRO.find(item => item.id === id);
+
+    if (plan && planDisponible(plan)) {
+        if (!planActual || planActual.id !== plan.id) mostrarPlan(plan);
+        return;
+    }
+
+    if (location.hash) limpiarHash();
+    mostrarSelector();
+}
+
+function irAlPlan(id) {
+    location.hash = `#plan/${encodeURIComponent(id)}`;
+    history.replaceState({ interno: true }, '');
+}
+
+function volverAlSelector() {
+    if (history.state && history.state.interno) {
+        history.back();
+        return;
+    }
+    limpiarHash();
+    renderizarRuta();
 }
 
 function calcularSemanaInicial() {
@@ -123,11 +167,11 @@ function actualizarProgreso() {
     const progreso = leerProgreso();
     const diasCompletados = planAnual.filter(lectura => progreso[lectura.dia] === true).length;
     const porcentaje = planAnual.length
-        ? Math.round((diasCompletados / planAnual.length) * 100)
+        ? Math.floor((diasCompletados / planAnual.length) * 100)
         : 0;
 
     barraProgreso.value = porcentaje;
-    porcentajeTexto.textContent = `${porcentaje}%`;
+    porcentajeTexto.textContent = `${porcentaje}% (${diasCompletados} / ${planAnual.length})`;
 }
 
 function actualizarControles() {
@@ -161,7 +205,7 @@ function cargarLecturas() {
                 </div>
                 <div>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}</div>
                 <div>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.titulo || `Lectura del día ${lectura.dia}`)}</div>
-                <div><em>${lectura.titulo || ''}</em></div>
+                <div>${lectura.titulo ? `<em>${escaparHtml(lectura.titulo)}</em>` : ''}</div>
             </div>
         `;
     }).join('');
@@ -333,10 +377,11 @@ document.getElementById('alternarTemaLector').textContent = temaOscuroGuardado ?
 
 listaPlanes.addEventListener('click', evento => {
     const botonPlan = evento.target.closest('button[data-plan]');
-    if (botonPlan && !botonPlan.disabled) entrarAlPlan(botonPlan.dataset.plan);
+    if (botonPlan && !botonPlan.disabled) irAlPlan(botonPlan.dataset.plan);
 });
 
-btnVolverPlanes.addEventListener('click', salirDelPlan);
+btnVolverPlanes.addEventListener('click', volverAlSelector);
+window.addEventListener('hashchange', renderizarRuta);
 
 contenedorLecturas.addEventListener('change', evento => {
     if (!evento.target.matches('input[type="checkbox"][data-dia]')) return;
@@ -384,9 +429,27 @@ numeracionPaginas.addEventListener('click', evento => {
     cargarLecturas();
 });
 
+function cerrarMenuConfig() {
+    menuConfig.classList.remove('activo');
+    btnConfig.setAttribute('aria-expanded', 'false');
+}
+
 btnConfig.addEventListener('click', () => {
     const abierto = menuConfig.classList.toggle('activo');
     btnConfig.setAttribute('aria-expanded', String(abierto));
+});
+
+document.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape' || lectorEspiritu.open) return;
+    if (!menuConfig.classList.contains('activo')) return;
+    cerrarMenuConfig();
+    btnConfig.focus();
+});
+
+document.addEventListener('click', evento => {
+    if (!menuConfig.classList.contains('activo')) return;
+    if (evento.target.closest('.configuracion')) return;
+    cerrarMenuConfig();
 });
 
 selectorTamano.addEventListener('change', evento => {
@@ -420,5 +483,6 @@ function actualizarReloj() {
 
 cargarConfiguracionInicial();
 renderizarPlanes();
+renderizarRuta();
 actualizarReloj();
 setInterval(actualizarReloj, 60_000);

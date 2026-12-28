@@ -462,7 +462,7 @@ input[type="checkbox"] {
     outline-offset: 3px;
 }
 
-.referencia-enlace::after {
+a.referencia-enlace::after {
     content: ' ↗';
     font-size: 0.78em;
     text-decoration: none;
