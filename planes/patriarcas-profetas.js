@@ -3,7 +3,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
    {
     dia: 1,
     lecturabiblica: "",
-    espirituprofecia: "PP 9-10",
+    espirituprofecia: "PP 5-6",
     titulo: "Prefacio" 
    },
    {
@@ -52,7 +52,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     dia: 9,
     lecturabiblica: "",
     espirituprofecia: "PP 52-57",
-    titulo: ""
+    titulo: "El plan de redención"
    },
    {
     dia: 10,
@@ -63,7 +63,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
    {
     dia: 11,
     lecturabiblica: "Génesis 4:16-5:17",
-    espirituprofecia: "PP 66-70c",
+    espirituprofecia: "PP 66-70d",
     titulo: "Set y Enoc"
    },
    {
@@ -130,55 +130,55 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     dia: 22,
     lecturabiblica: "Génesis 11:10-12:5",
     espirituprofecia: "PP 117-120c",
-    titulo: "El llamamiento de Abraham"
+    titulo: "El llamamiento de Abrahán"
     },
     {
     dia: 23,
     lecturabiblica: "Génesis 12:6-20",
     espirituprofecia: "PP 121-124",
-    titulo: "El llamamiento de Abraham"
+    titulo: "El llamamiento de Abrahán"
     },
     {
     dia: 24,
     lecturabiblica: "Génesis 13-14",
     espirituprofecia: "PP 125-128",
-    titulo: "Abraham en Canaán"
+    titulo: "Abrahán en Canaán"
     },
     {
     dia: 25,
     lecturabiblica: "Génesis 15; 17:1-15",
     espirituprofecia: "PP 129-132",
-    titulo: "Abraham en Canaán"
+    titulo: "Abrahán en Canaán"
     },
     {
     dia: 26,
-    lecturabiblica: "Génesis 18:1-18, 16-33",
+    lecturabiblica: "Génesis 18:1-8, 16-33",
     espirituprofecia: "PP 133-136",
-    titulo: "Abraham en Canaán"
+    titulo: "Abrahán en Canaán"
     },
     {
     dia: 27,
     lecturabiblica: "Génesis 20",
     espirituprofecia: "PP 137-140",
-    titulo: "Abraham en Canaán"
+    titulo: "Abrahán en Canaán"
     },
     {
     dia: 28,
     lecturabiblica: "Génesis 16; 17:16-27; 18:9-15; 21:1-21",
     espirituprofecia: "PP 141-144",
-    titulo: "La prueba de fe"
+    titulo: "La prueba de la fe"
     },
     {
     dia: 29,
     lecturabiblica: "Génesis 21:22-22:14",
     espirituprofecia: "PP 145-148",
-    titulo: "La prueba de fe"
+    titulo: "La prueba de la fe"
     },
     {
     dia: 30,
     lecturabiblica: "Génesis 22:15-24",
     espirituprofecia: "PP 149-151",
-    titulo: "La prueba de fe"
+    titulo: "La prueba de la fe"
     },
     {
     dia: 31,
@@ -200,7 +200,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     },
     {
     dia: 34,
-    lecturabiblica: "Génesis 19:30-38;23",
+    lecturabiblica: "Génesis 19:30-38; 23",
     espirituprofecia: "PP 164-167",
     titulo: "La destrucción de Sodoma"
     },
@@ -218,7 +218,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     },
     {
     dia: 37,
-    lecturabiblica: "Génesis 25:1-26; 33",
+    lecturabiblica: "Génesis 25:1-26:33",
     espirituprofecia: "PP 175-177",
     titulo: "Jacob y Esaú"
     },
@@ -256,13 +256,13 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     dia: 43,
     lecturabiblica: "Génesis 32",
     espirituprofecia: "PP 194-197",
-    titulo: "Una noche de lucha"
+    titulo: "La noche de lucha"
     },
     {
     dia: 44,
     lecturabiblica: "Génesis 33",
     espirituprofecia: "PP 198-202",
-    titulo: "Una noche de lucha"
+    titulo: "La noche de lucha"
     },
     {
     dia: 45,
@@ -302,7 +302,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     },
     {
     dia: 51,
-    lecturabiblica: "Génesis 40:17-52",
+    lecturabiblica: "Génesis 41:17-52",
     espirituprofecia: "PP 225-227",
     titulo: "José y sus hermanos"
     },
@@ -315,13 +315,13 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     {
     dia: 53,
     lecturabiblica: "Génesis 43:1-44:2",
-    espirituprofecia: "PP 231-233",
+    espirituprofecia: "PP 231",
     titulo: "José y sus hermanos"
     },
     {
     dia: 54,
     lecturabiblica: "Génesis 44:3-45:15",
-    espirituprofecia: "PP 234-236",
+    espirituprofecia: "PP 232-234",
     titulo: "José y sus hermanos"
     },
     {
@@ -422,7 +422,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     },
     {
     dia: 71,
-    lecturabiblica: "Éxodo 1:1-1:9",
+    lecturabiblica: "Éxodo 1:1-2:9",
     espirituprofecia: "PP 246-249",
     titulo: "Moisés"
     },
@@ -465,32 +465,32 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
     {
     dia: 78,
     lecturabiblica: "Éxodo 9:17-11:3",
-    espirituprofecia: "PP 264-278",
+    espirituprofecia: "PP 274-278",
     titulo: "Las plagas de Egipto"
     },
     {
     dia: 79,
     lecturabiblica: "Éxodo 11:4-12:17",
     espirituprofecia: "PP 279-281",
-    titulo: "La Pascua"
+    titulo: "La pascua"
     },
     {
     dia: 80,
     lecturabiblica: "Éxodo 12:18-33",
     espirituprofecia: "PP 282-285",
-    titulo: "La Pascua"
+    titulo: "La pascua"
     },
     {
     dia: 81,
     lecturabiblica: "Éxodo 12:34-14:14",
     espirituprofecia: "PP 286-289",
-    titulo: "El Éxodo"
+    titulo: "El éxodo"
     },
     {
     dia: 82,
     lecturabiblica: "Éxodo 14:15-15:21",
     espirituprofecia: "PP 290-295",
-    titulo: "El Éxodo"  
+    titulo: "El éxodo"  
     },
     {
     dia: 83,

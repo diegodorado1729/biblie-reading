@@ -37,7 +37,7 @@ Datos, `planes/patriarcas-profetas.js`:
 - Día 11: `Génesis 4:16-5::17` → `Génesis 4:16-5:17` (corregir).
 - Día 12: `PP 71a - 77` → `PP 71a-77` (corregir).
 - Día 16: `91-94` → `PP 91-94` (corregir).
-- NO tocar todavía; se verifican contra el PDF: día 78 (`PP 264-278`, aunque el 77 termina en 273) y días 54-55 (`PP 234-236` y `PP 235-236` se solapan).
+- Días 1, 11, 53, 54 y 78, y los títulos, corregidos contra el libro (28/12).
 - El plan está incompleto: sus 109 días terminan en "El pecado de Nadab y Abiú" (PP 377, capítulo 31 de 73). Falta cargar el resto; hasta entonces la interfaz debe decirlo (ver Fase 3).
 - 17 días sin título en este plan y 58 en Profetas y Reyes: ocultar el campo vacío, no inventarlo.
 
@@ -117,8 +117,9 @@ Listo cuando: el lector abre sin texto inventado, el borrador sobrevive a cerrar
 4. Publicar en GitHub Pages, como el recetario, con un repositorio propio. PEDIR CONFIRMACIÓN antes de crear el repositorio y de hacer push.
 
 Si falta tiempo, recortar el tema oscuro global. Las fases 0, 1 y 2 no se recortan.
+
 ## Después de v0
-**Libros.** Con licencia escrita que cubra publicación web: PDF → texto por página → `libros/<planId>.js` → script que compruebe que las lecturas son contiguas y que cada página y párrafo citado existe. Ahí se corrigen los días 54, 55 y 78.
+**Libros.** Con licencia escrita que cubra publicación web: PDF → texto por página → `libros/<planId>.js` → script que compruebe que las lecturas son contiguas y que cada página y párrafo citado existe. Las referencias de Patriarcas y Profetas ya están verificadas contra la edición de 1954 (páginas impresas, entre corchetes en el PDF): `node _archivo/verif-paginas-pp.cjs`.
 
 Pasos pendientes del lector con libro (antes en la Fase 4):
 - Formato por libro, `libros/<planId>.js`, cargado inyectando un `<script>` solo al abrir una lectura (funciona también con `file://`):
@@ -129,7 +130,7 @@ window.LIBROS['patriarcas-profetas'] = {
   paginas: { '18': ['párrafo a', 'párrafo b'], '19': ['párrafo a'] }
 };
 ```
-- `referencias.js`: convierte `PP 18b-23` en un rango de página y párrafo. Hipótesis: la letra es el párrafo dentro de la página (`a` = primero). Casos: `PP 9-10`, `PP 11-18a`, `PP 18b-23`, `PR 25a-25b`, `PR 27-27b`, `PR 510f-514f`. Definir con el PDF si la letra cuenta el párrafo que continúa de la página anterior.
+- `referencias.js`: convierte `PP 18b-23` en un rango de página y párrafo. La letra es el párrafo dentro de la página, y `a` incluye el que continúa de la página anterior (verificado en PP 18, 70, 81, 86-87, 112 y 120). Casos: `PP 5-6`, `PP 231`, `PP 11-18a`, `PP 18b-23`, `PR 25a-25b`, `PR 27-27b`, `PR 510f-514f`.
 - Las 294 referencias no vacías de ambos planes deben parsear; una referencia inválida muestra un mensaje, nunca una excepción.
 - Con libro: texto por párrafos, número de página al margen, y lectura anterior/siguiente; mostrar de nuevo el resaltado y el tamaño de texto (hoy ocultos). Pantalla completa en móvil ya está resuelta.
 - Resaltados: hoy se guardan como texto suelto en `resaltadosLector:<ref>` y se reaplicarían en la primera coincidencia, así que una palabra repetida marca el lugar equivocado. Guardar `{ pagina, parrafo, inicio, fin }` en `resaltados:v2:<planId>` y conservar los datos viejos.
