@@ -160,13 +160,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
     dia: 27,
     lecturabiblica: "1 Rey 11:9-10; Ecl 1-2",
     espirituprofecia: "PR 55-56c",
-    titulo: "Arrepentimiento de Salomón"
+    titulo: "El arrepentimiento de Salomón"
    },
    {
     dia: 28,
     lecturabiblica: "1 Rey 11:11-28",
     espirituprofecia: "PR 56d-57a",
-    titulo: "Arrepentimiento de Salomón"
+    titulo: "El arrepentimiento de Salomón"
    },
    {
     dia: 29,
@@ -184,13 +184,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
     dia: 31,
     lecturabiblica: "Ecl 8-10",
     espirituprofecia: "PR 57b-58b",
-    titulo: "Arrepentimiento de Salomón"
+    titulo: "El arrepentimiento de Salomón"
    },
    {
     dia: 32,
     lecturabiblica: "Ecl 11-12",
     espirituprofecia: "PR 58c-63",
-    titulo: "Arrepentimiento de Salomón"
+    titulo: "El arrepentimiento de Salomón"
    },
    {
     dia: 33,
@@ -292,24 +292,24 @@ window.PLANES_DATOS['profetas-reyes'] = [
     dia: 49,
     lecturabiblica: "1 Rey 15:1-11, 25-31; 16:1-28; 2 Crón 14",
     espirituprofecia: "PR 80-82b",
-    titulo: "Apostasía nacional"
+    titulo: "La apostasía nacional"
    },
    {
     dia: 50,
     lecturabiblica: "1 Rey 15:12-24, 32-34; 2 Crón 15-16",
     espirituprofecia: "PR 82c-83e",
-    titulo: "Apostasía nacional"
+    titulo: "La apostasía nacional"
    },
    {
     dia: 51,
     lecturabiblica: "1 Rey 16:29-34",
     espirituprofecia: "PR 84-86",
-    titulo: "Apostasía nacional"
+    titulo: "La apostasía nacional"
    },
    {
     dia: 52,
     lecturabiblica: "1 Rey 17:1-4",
-    espirituprofecia: "PR 87b-89b",
+    espirituprofecia: "PR 87-89b",
     titulo: "Elías el tisbita"
    },
    {
@@ -340,13 +340,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
     dia: 57,
     lecturabiblica: "1 Rey 18:19-29",
     espirituprofecia: "PR 106-110e",
-    titulo: "Sobre el monte Carmelo"
+    titulo: "Sobre el Monte Carmelo"
    },
    {
     dia: 58,
     lecturabiblica: "1 Rey 18:30-40",
     espirituprofecia: "PR 111-113",
-    titulo: "Sobre el monte Carmelo"
+    titulo: "Sobre el Monte Carmelo"
    },
    {
     dia: 59,
@@ -357,32 +357,32 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 60,
     lecturabiblica: "1 Rey 19:3-8",
-    espirituprofecia: "PR 118-121",
+    espirituprofecia: "PR 118-122",
     titulo: "De Jezreel a Horeb"
    },
    {
     dia: 61,
     lecturabiblica: "1 Rey 19:9-18",
-    espirituprofecia: "PR 122-125d",
+    espirituprofecia: "PR 123-125d",
     titulo: "“¿Qué haces aquí?”"
    },
    {
     dia: 62,
     lecturabiblica: "",
-    espirituprofecia: "PR 126a-130",
+    espirituprofecia: "PR 126a-131",
     titulo: "“¿Qué haces aquí?”"
    },
    {
     dia: 63,
     lecturabiblica: "",
-    espirituprofecia: "PR 131-136b",
-    titulo: "En el espíritu y el poder de Elías"
+    espirituprofecia: "PR 132-136b",
+    titulo: "“En el espíritu y poder de Elías”"
    },
    {
     dia: 64,
     lecturabiblica: "",
     espirituprofecia: "PR 136c-141",
-    titulo: "En el espíritu y el poder de Elías"
+    titulo: "“En el espíritu y poder de Elías”"
    },
    {
     dia: 65,
@@ -777,13 +777,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 130,
     lecturabiblica: "Eze 31:10-18; Na 1-3",
-    espirituprofecia: "PR 269b-270",
+    espirituprofecia: "PR 269b-271",
     titulo: "Librados de Asiria"
    },
    {
     dia: 131,
     lecturabiblica: "",
-    espirituprofecia: "PR 271-275a",
+    espirituprofecia: "PR 272-275a",
     titulo: "Esperanza para los paganos"
    },
    {
@@ -855,13 +855,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 143,
     lecturabiblica: "2 Rey 23:28-30; 2 Crón 35:20-27",
-    espirituprofecia: "PR 297",
+    espirituprofecia: "PR 297-298",
     titulo: "El libro de la ley"
    },
    {
     dia: 144,
     lecturabiblica: "Jer 1-2",
-    espirituprofecia: "PR 298-301a",
+    espirituprofecia: "PR 299-301a",
     titulo: "Jeremías"
    },
    {
@@ -909,13 +909,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 152,
     lecturabiblica: "Jer 14; 16; 20",
-    espirituprofecia: "PR 309c-311a",
+    espirituprofecia: "PR 309c-310",
     titulo: "Jeremías"
    },
    {
     dia: 153,
     lecturabiblica: "2 Rey 23:35-37; 2 Crón 36:5; Jer 21; 24; 35",
-    espirituprofecia: "PR 311b-314b",
+    espirituprofecia: "PR 311-314b",
     titulo: "La condenación inminente"
    },
    {
@@ -1047,7 +1047,7 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 175,
     lecturabiblica: "Jer 31",
-    espirituprofecia: "PR 349a-349d",
+    espirituprofecia: "PR 349a-350",
     titulo: "Luz a través de las tinieblas"
    },
    {
@@ -1112,7 +1112,7 @@ window.PLANES_DATOS['profetas-reyes'] = [
    },
    {
     dia: 186,
-    lecturabiblica: "Eze 33-34; Oseas",
+    lecturabiblica: "Eze 33-34; Abdías",
     espirituprofecia: "",
     titulo: ""
    },
@@ -1149,7 +1149,7 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 192,
     lecturabiblica: "Dan 1:1-8",
-    espirituprofecia: "PR 350-354b",
+    espirituprofecia: "PR 351-354b",
     titulo: "En la corte de Babilonia"
    },
    {
@@ -1246,13 +1246,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
     dia: 208,
     lecturabiblica: "Dan 6:1-18",
     espirituprofecia: "PR 396-399b",
-    titulo: "El foso de los leones"
+    titulo: "En el foso de los leones"
    },
    {
     dia: 209,
     lecturabiblica: "Dan 6:19-28",
     espirituprofecia: "PR 399c-403",
-    titulo: "El foso de los leones"
+    titulo: "En el foso de los leones"
    },
    {
     dia: 210,
@@ -1383,25 +1383,25 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 231,
     lecturabiblica: "Ester 9-10",
-    espirituprofecia: "PR 443b-444",
+    espirituprofecia: "PR 443b-445",
     titulo: "En tiempos de la reina Ester"
    },
    {
     dia: 232,
     lecturabiblica: "Esd 7",
-    espirituprofecia: "PR 445-450a",
+    espirituprofecia: "PR 446-450a",
     titulo: "Esdras, sacerdote y escriba"
    },
    {
     dia: 233,
     lecturabiblica: "Esd 8:1-31",
-    espirituprofecia: "PR 450b-453",
+    espirituprofecia: "PR 450b-454",
     titulo: "Esdras, sacerdote y escriba"
    },
    {
     dia: 234,
     lecturabiblica: "Esd 8:32-9:15",
-    espirituprofecia: "PR 454-457",
+    espirituprofecia: "PR 455-457",
     titulo: "Un despertamiento espiritual"
    },
    {
@@ -1413,13 +1413,13 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 236,
     lecturabiblica: "",
-    espirituprofecia: "PR 459-462",
+    espirituprofecia: "PR 459-463",
     titulo: "Un despertamiento espiritual"
    },
    {
     dia: 237,
     lecturabiblica: "Neh 1:1-2:9",
-    espirituprofecia: "PR 463-468",
+    espirituprofecia: "PR 464-468",
     titulo: "Un hombre oportuno"
    },
    {
@@ -1557,7 +1557,7 @@ window.PLANES_DATOS['profetas-reyes'] = [
    {
     dia: 260,
     lecturabiblica: "",
-    espirituprofecia: "PR 537c-541",
+    espirituprofecia: "PR 537c-542",
     titulo: "Visiones de la gloria futura"
    },
 ];

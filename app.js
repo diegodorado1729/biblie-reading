@@ -51,6 +51,14 @@ const cuerpoLector = document.querySelector('.cuerpo-lector');
 const nuevaNota = document.getElementById('nuevaNota');
 const listaNotas = document.getElementById('listaNotas');
 const estadoLector = document.getElementById('estadoLector');
+const herramientasLector = document.getElementById('herramientasLector');
+const selectorCapitulo = document.getElementById('selectorCapitulo');
+const irALectura = document.getElementById('irALectura');
+const botonNotas = document.getElementById('botonNotas');
+const panelNotas = document.getElementById('panelNotas');
+const cargandoLibro = document.getElementById('cargandoLibro');
+const sinLibro = document.getElementById('sinLibro');
+const textoLibro = document.getElementById('textoLibro');
 const avisoAlmacen = document.getElementById('avisoAlmacen');
 
 function progresoActual() {
@@ -60,6 +68,7 @@ function progresoActual() {
 function mostrarEstadoLector(texto, esError = false) {
     estadoLector.textContent = texto;
     estadoLector.classList.toggle('con-error', esError);
+    if (esError) mostrarNotas(true);
 }
 
 function avisarFalloDeGuardado(que) {
@@ -460,9 +469,118 @@ pantallaApp.addEventListener('click', evento => {
     actualizarNotas();
     nuevaNota.value = Almacen.leerBorrador(referenciaActualLector);
     fallaBorrador = false;
+    prepararLibro(false);
     lectorEspiritu.showModal();
     history.pushState({ interno: true, lector: true }, '');
     cuerpoLector.scrollTop = 0;
+    if (planActual.libro) abrirLibro(planActual, referenciaActualLector);
+});
+
+const vistasLibro = {};
+let vistaActual = null;
+let inicioLectura = null;
+let lectorMovido = false;
+
+function mostrarNotas(visibles) {
+    panelNotas.hidden = vistaActual ? !visibles : false;
+    botonNotas.setAttribute('aria-expanded', String(!panelNotas.hidden));
+}
+
+function prepararLibro(conLibro) {
+    lectorEspiritu.classList.toggle('con-libro', conLibro);
+    herramientasLector.hidden = !conLibro;
+    textoLibro.hidden = !conLibro;
+    sinLibro.hidden = conLibro;
+    cargandoLibro.hidden = true;
+    cargandoLibro.textContent = '';
+    if (conLibro) contenidoLector.tabIndex = 0;
+    else contenidoLector.removeAttribute('tabindex');
+    if (!conLibro) {
+        vistaActual = null;
+        inicioLectura = null;
+    }
+    mostrarNotas(!conLibro);
+}
+
+async function abrirLibro(plan, referencia) {
+    const vigente = () => lectorEspiritu.open && referenciaActualLector === referencia && planActual === plan;
+    sinLibro.hidden = true;
+    cargandoLibro.textContent = 'Abriendo el libro…';
+    cargandoLibro.hidden = false;
+    let libro;
+    try {
+        libro = await Libros.cargar(plan.id);
+    } catch {
+        if (vigente()) prepararLibro(false);
+        return;
+    }
+    if (!vigente()) return;
+
+    const lecturas = planAnual.filter(lectura => lectura.espirituprofecia);
+    const indice = lecturas.findIndex(lectura => lectura.espirituprofecia.trim() === referencia);
+    const siguiente = lecturas[indice + 1];
+    const rango = Libros.rango(libro, referencia, siguiente && siguiente.espirituprofecia);
+    if (indice < 0 || !rango) {
+        prepararLibro(false);
+        mostrarEstadoLector('No encontramos esta referencia en el libro.', true);
+        return;
+    }
+
+    vistasLibro[plan.id] = vistasLibro[plan.id] || VistaLibro.crear(libro);
+    vistaActual = vistasLibro[plan.id];
+    const dia = lecturas[indice].dia;
+    inicioLectura = vistaActual.resaltar(rango, `Día ${dia} · ${referencia}`, `Fin de la lectura del día ${dia}`);
+    textoLibro.replaceChildren(vistaActual.raiz);
+    selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
+        `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
+    prepararLibro(true);
+    if (nuevaNota.value) mostrarNotas(true);
+    lectorMovido = false;
+    irAlInicioDeLectura();
+    // Las fuentes pueden terminar de cargar después y correr el texto.
+    if (document.fonts) document.fonts.ready.then(() => { if (vigente() && !lectorMovido) irAlInicioDeLectura(); });
+}
+
+function desplazarLibro(nodo) {
+    contenidoLector.scrollTop += nodo.getBoundingClientRect().top - contenidoLector.getBoundingClientRect().top - 12;
+    actualizarCapitulo();
+}
+
+function irAlInicioDeLectura() {
+    if (inicioLectura) desplazarLibro(inicioLectura);
+}
+
+function actualizarCapitulo() {
+    if (!vistaActual) return;
+    const limite = contenidoLector.getBoundingClientRect().top + 80;
+    let actual = 0;
+    vistaActual.capitulos.forEach((capitulo, i) => {
+        if (capitulo.nodo.getBoundingClientRect().top <= limite) actual = i;
+    });
+    selectorCapitulo.value = String(actual);
+}
+
+let cuadroCapitulo = 0;
+contenidoLector.addEventListener('scroll', () => {
+    cancelAnimationFrame(cuadroCapitulo);
+    cuadroCapitulo = requestAnimationFrame(actualizarCapitulo);
+}, { passive: true });
+['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(tipo =>
+    contenidoLector.addEventListener(tipo, () => { lectorMovido = true; }, { passive: true }));
+
+selectorCapitulo.addEventListener('change', () => {
+    lectorMovido = true;
+    if (vistaActual) desplazarLibro(vistaActual.capitulos[Number(selectorCapitulo.value)].nodo);
+});
+
+irALectura.addEventListener('click', () => {
+    irAlInicioDeLectura();
+    if (inicioLectura) inicioLectura.focus({ preventScroll: true });
+});
+
+botonNotas.addEventListener('click', () => {
+    mostrarNotas(panelNotas.hidden);
+    if (!panelNotas.hidden) nuevaNota.focus();
 });
 
 nuevaNota.addEventListener('input', () => {
@@ -508,9 +626,20 @@ function aplicarEscalaLector(escala = obtenerEscalaLector()) {
     escalaTexto.textContent = `${escala}%`;
 }
 
+// Primer párrafo que empieza a la vista: al cambiar el tamaño, el lector conserva el lugar.
+function anclaDeLectura() {
+    if (!vistaActual) return null;
+    const borde = contenidoLector.getBoundingClientRect().top;
+    const visibles = Array.from(vistaActual.raiz.children).filter(hijo => hijo.getBoundingClientRect().bottom > borde);
+    const nodo = visibles.find(hijo => hijo.getBoundingClientRect().top >= borde) || visibles[0];
+    return nodo ? { nodo, arriba: nodo.getBoundingClientRect().top } : null;
+}
+
 function cambiarEscalaLector(cambio) {
     const escala = Math.min(180, Math.max(80, obtenerEscalaLector() + cambio));
+    const ancla = anclaDeLectura();
     aplicarEscalaLector(escala);
+    if (ancla) contenidoLector.scrollTop += ancla.nodo.getBoundingClientRect().top - ancla.arriba;
     if (!Almacen.guardarPreferencia(CLAVE_ESCALA_LECTOR, escala)) {
         avisarFalloDeGuardado('el tamaño del texto');
     }
@@ -588,6 +717,7 @@ function actualizarNotas() {
         parrafo.textContent = notas[indice];
     });
     listaNotas.hidden = notas.length === 0;
+    botonNotas.textContent = notas.length ? `Notas (${notas.length})` : 'Notas';
 }
 
 document.getElementById('guardarNota').addEventListener('click', () => {

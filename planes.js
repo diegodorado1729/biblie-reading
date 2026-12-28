@@ -8,7 +8,8 @@ const PLANES_ENCUENTRO = [
     {
         id: 'profetas-reyes',
         titulo: 'Profetas y Reyes',
-        disponible: true
+        disponible: true,
+        libro: true
     },
     {
         id: 'deseado-todas-gentes',

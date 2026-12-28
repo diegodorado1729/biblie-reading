@@ -108,17 +108,23 @@
             </div>
             <button id="cerrarLector" class="cerrar-lector" type="button" aria-label="Cerrá el lector">×</button>
         </div>
-        <div class="herramientas-lector" role="toolbar" aria-label="Herramientas de lectura" hidden>
+        <div id="herramientasLector" class="herramientas-lector" role="group" aria-label="Herramientas de lectura" hidden>
+            <label class="visually-hidden" for="selectorCapitulo">Capítulo</label>
+            <select id="selectorCapitulo"></select>
+            <button id="irALectura" type="button">Ir a mi lectura</button>
             <div class="control-tamano-lector" aria-label="Tamaño del texto">
                 <button id="reducirTexto" type="button" aria-label="Reducí el tamaño del texto">A−</button>
                 <span id="escalaTexto" aria-live="polite">100%</span>
                 <button id="aumentarTexto" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
             </div>
-            <button id="resaltarTexto" type="button">Resaltar selección</button>
+            <button id="resaltarTexto" type="button" hidden>Resaltar selección</button>
+            <button id="botonNotas" type="button" aria-expanded="false" aria-controls="panelNotas">Notas</button>
         </div>
         <div class="cuerpo-lector">
             <article id="contenidoLector" class="contenido-lector">
-                <p class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá.</p>
+                <p id="cargandoLibro" class="cargando-libro" role="status" hidden></p>
+                <p id="sinLibro" class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá.</p>
+                <div id="textoLibro" hidden></div>
             </article>
             <section id="panelNotas" class="panel-notas">
                 <label for="nuevaNota">Nota para esta referencia</label>
@@ -137,6 +143,7 @@
     <script src="planes.js"></script>
     <script src="planes/patriarcas-profetas.js"></script>
     <script src="planes/profetas-reyes.js"></script>
+    <script src="lector.js"></script>
     <script src="app.js"></script>
 </body>
 

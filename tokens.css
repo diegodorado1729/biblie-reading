@@ -9,6 +9,7 @@
   --color-ink: oklch(16% 0.012 280); --color-ink-2: oklch(29% 0.011 280); --color-muted: oklch(48% 0.010 75);
   --color-rule: oklch(85% 0.009 85); --color-rule-2: oklch(64% 0.010 80);
   --color-accent: oklch(42% 0.09 255); --color-accent-ink: oklch(98% 0.005 88); --color-focus: var(--color-accent);
+  --color-lectura: oklch(92.5% 0.028 245);
   --font-display: "Bricolage Grotesque", ui-sans-serif, sans-serif; --font-body: "Source Serif 4", ui-serif, Georgia, serif;
   --rule-hair: 1px; --rule-heavy: 4px;
   --tracking-display: -0.012em; --display-weight: 800;
@@ -21,5 +22,5 @@
   --color-ink: oklch(93% 0.008 86); --color-ink-2: oklch(85% 0.008 86); --color-muted: oklch(68% 0.010 80);
   --color-rule: oklch(34% 0.010 80); --color-rule-2: oklch(52% 0.010 80);
   --color-accent: oklch(76% 0.08 250); --color-accent-ink: oklch(19% 0.008 80);
-  --color-error: oklch(72% 0.14 27);
+  --color-error: oklch(72% 0.14 27); --color-lectura: oklch(27% 0.035 250);
 }

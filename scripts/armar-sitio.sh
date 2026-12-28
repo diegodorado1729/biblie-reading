@@ -14,6 +14,8 @@ cp index.html "$destino/"
 cp ./*.css "$destino/"
 cp ./*.js "$destino/"
 cp -r planes "$destino/planes"
+# Sin licencia de publicación, el sitio sale sin los textos: el lector muestra solo la ficha y las notas.
+printf '\nPLANES_ENCUENTRO.forEach(plan => { plan.libro = false; });\n' >> "$destino/planes.js"
 cp -r fonts "$destino/fonts"
 
 prohibidos=$(cd "$destino" && find . \( -iname 'PLAN.md' -o -iname '*.md' -o -iname '_archivo' -o -iname 'contra-supabase*' -o -iname '*.txt' ! -path './fonts/OFL-*.txt' -o -iname '.git*' -o -iname '.github' -o -iname 'scripts' -o -iname 'libros' -o -iname '*.cjs' -o -iname '*.sh' \) -print)

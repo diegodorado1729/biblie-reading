@@ -63,7 +63,7 @@ window.PLANES_DATOS['patriarcas-profetas'] = [
    {
     dia: 11,
     lecturabiblica: "Génesis 4:16-5:17",
-    espirituprofecia: "PP 66-70d",
+    espirituprofecia: "PP 66-70c",
     titulo: "Set y Enoc"
    },
    {

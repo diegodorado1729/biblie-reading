@@ -37,7 +37,7 @@ Datos, `planes/patriarcas-profetas.js`:
 - Día 11: `Génesis 4:16-5::17` → `Génesis 4:16-5:17` (corregir).
 - Día 12: `PP 71a - 77` → `PP 71a-77` (corregir).
 - Día 16: `91-94` → `PP 91-94` (corregir).
-- Días 1, 11, 53, 54 y 78, y los títulos, corregidos contra el libro (28/12).
+- Días 1, 53, 54 y 78, y los títulos, corregidos contra el libro (28/12).
 - El plan está incompleto: sus 109 días terminan en "El pecado de Nadab y Abiú" (PP 377, capítulo 31 de 73). Falta cargar el resto; hasta entonces la interfaz debe decirlo (ver Fase 3).
 - 17 días sin título en este plan y 58 en Profetas y Reyes: ocultar el campo vacío, no inventarlo.
 
@@ -119,23 +119,15 @@ Listo cuando: el lector abre sin texto inventado, el borrador sobrevive a cerrar
 Si falta tiempo, recortar el tema oscuro global. Las fases 0, 1 y 2 no se recortan.
 
 ## Después de v0
-**Libros.** Con licencia escrita que cubra publicación web: PDF → texto por página → `libros/<planId>.js` → script que compruebe que las lecturas son contiguas y que cada página y párrafo citado existe. Las referencias de Patriarcas y Profetas ya están verificadas contra la edición de 1954 (páginas impresas, entre corchetes en el PDF): `node _archivo/verif-paginas-pp.cjs`.
+**Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
+- Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.
+- `libros/` contiene el texto completo y está en `.gitignore`. No commitearlo: el repositorio es público y el PDF solo permite uso personal.
+- `scripts/armar-sitio.sh` publica sin textos (`plan.libro = false`). Con licencia escrita que cubra la publicación web: quitar esa línea, copiar `libros/` y sacarlo de la lista de prohibidos y de `.gitignore`.
+- La letra de una referencia es el párrafo de la página. En Profetas y Reyes, `a` es el primer párrafo que EMPIEZA en la página; en Patriarcas y Profetas, `a` es el que viene de la página anterior. El conversor lo deduce del plan.
+- Verificación: `node _archivo/verif-lecturas-pr.cjs`, `node _archivo/verif-paginas-pp.cjs` y `node _archivo/verif-libro.cjs`.
+- Pendiente: Patriarcas y Profetas en el lector, y el resto de su plan (capítulos 32 a 73).
+- Pendiente: resaltado personal por selección. Guardar `{ bloque, inicio, fin }` en `resaltados:v2:<planId>` y conservar los datos viejos de `resaltadosLector:<ref>`.
 
-Pasos pendientes del lector con libro (antes en la Fase 4):
-- Formato por libro, `libros/<planId>.js`, cargado inyectando un `<script>` solo al abrir una lectura (funciona también con `file://`):
-```js
-window.LIBROS = window.LIBROS || {};
-window.LIBROS['patriarcas-profetas'] = {
-  edicion: '', licencia: '',
-  paginas: { '18': ['párrafo a', 'párrafo b'], '19': ['párrafo a'] }
-};
-```
-- `referencias.js`: convierte `PP 18b-23` en un rango de página y párrafo. La letra es el párrafo dentro de la página, y `a` incluye el que continúa de la página anterior (verificado en PP 18, 70, 81, 86-87, 112 y 120). Casos: `PP 5-6`, `PP 231`, `PP 11-18a`, `PP 18b-23`, `PR 25a-25b`, `PR 27-27b`, `PR 510f-514f`.
-- Las 294 referencias no vacías de ambos planes deben parsear; una referencia inválida muestra un mensaje, nunca una excepción.
-- Con libro: texto por párrafos, número de página al margen, y lectura anterior/siguiente; mostrar de nuevo el resaltado y el tamaño de texto (hoy ocultos). Pantalla completa en móvil ya está resuelta.
-- Resaltados: hoy se guardan como texto suelto en `resaltadosLector:<ref>` y se reaplicarían en la primera coincidencia, así que una palabra repetida marca el lugar equivocado. Guardar `{ pagina, parrafo, inicio, fin }` en `resaltados:v2:<planId>` y conservar los datos viejos.
-- Probar con un libro de muestra propio, con texto inventado y rotulado, en `_archivo/` (ignorado por git).
-- Listo cuando: agregar un libro consista solo en sumar su archivo a `libros/`.
 **Login (Supabase).**
 - Tablas `progreso` y `notas` con `user_id` y Row Level Security: cada usuario lee y escribe solo lo suyo. Sin RLS, la clave pública del navegador expone los datos de todos.
 - Primer ingreso: fusionar lo local con lo remoto; gana el cambio más reciente por día.
