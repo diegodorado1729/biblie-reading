@@ -3,10 +3,7 @@ const Almacen = (function () {
 
     const SUFIJO_CORRUPTO = ':corrupto';
     const CLAVES_HEREDADAS = { 'patriarcas-profetas': 'progresoBiblico2026' };
-    const VALIDADORES = {
-        objeto: valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor),
-        lista: valor => Array.isArray(valor)
-    };
+    const esObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
     let ultimoError = null;
 
     function clasificarError(error) {
@@ -59,14 +56,19 @@ const Almacen = (function () {
             return { valor: null, corrupto: true };
         }
         if (valor === null) return { valor: null, corrupto: false };
-        if (!VALIDADORES[tipo](valor)) return { valor: null, corrupto: true };
+        if (tipo === 'listaTextos') {
+            if (!Array.isArray(valor)) return { valor: null, corrupto: true };
+            const textos = valor.filter(elemento => typeof elemento === 'string');
+            return { valor: textos, corrupto: textos.length !== valor.length };
+        }
+        if (!esObjeto(valor)) return { valor: null, corrupto: true };
         return { valor, corrupto: false };
     }
 
     function leerJSON(clave, tipo) {
         const { valor } = analizar(leerTexto(clave), tipo);
         if (valor !== null) return valor;
-        return tipo === 'lista' ? [] : {};
+        return tipo === 'listaTextos' ? [] : {};
     }
 
     function escribirJSON(clave, valor, tipo) {
@@ -80,14 +82,9 @@ const Almacen = (function () {
         }
         const previo = leerTexto(clave);
         if (previo !== null && analizar(previo, tipo).corrupto) {
-            escribirTexto(clave + SUFIJO_CORRUPTO, previo);
-            ultimoError = null;
+            if (!escribirTexto(clave + SUFIJO_CORRUPTO, previo)) return false;
         }
         return escribirTexto(clave, texto);
-    }
-
-    function soloTextos(lista) {
-        return lista.filter(elemento => typeof elemento === 'string');
     }
 
     function claveProgreso(planId) {
@@ -114,20 +111,24 @@ const Almacen = (function () {
         return true;
     }
 
+    function claveNotas(ref) {
+        return `notasLector:${ref}`;
+    }
+
     function leerNotas(ref) {
-        return soloTextos(leerJSON(`notasLector:${ref}`, 'lista'));
+        return leerJSON(claveNotas(ref), 'listaTextos');
     }
 
     function guardarNotas(ref, notas) {
-        return escribirJSON(`notasLector:${ref}`, notas, 'lista');
+        return escribirJSON(claveNotas(ref), notas, 'listaTextos');
     }
 
     function leerResaltados(ref) {
-        return soloTextos(leerJSON(`resaltadosLector:${ref}`, 'lista'));
+        return leerJSON(`resaltadosLector:${ref}`, 'listaTextos');
     }
 
     function guardarResaltados(ref, lista) {
-        return escribirJSON(`resaltadosLector:${ref}`, lista, 'lista');
+        return escribirJSON(`resaltadosLector:${ref}`, lista, 'listaTextos');
     }
 
     function leerPreferencia(clave) {
@@ -140,6 +141,8 @@ const Almacen = (function () {
     }
 
     return {
+        claveProgreso,
+        claveNotas,
         leerProgreso,
         marcarDia,
         leerNotas,

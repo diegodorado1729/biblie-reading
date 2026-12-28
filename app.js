@@ -34,6 +34,7 @@ const estadoLector = document.getElementById('estadoLector');
 const CLAVE_ESCALA_LECTOR = 'escalaTextoLector';
 const CLAVE_TEMA_LECTOR = 'temaOscuroLector';
 let referenciaActualLector = '';
+let notasMostradas = [];
 
 const TAMANOS_VALIDOS = ['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme'];
 const avisoAlmacen = document.getElementById('avisoAlmacen');
@@ -352,6 +353,7 @@ function aplicarResaltadosGuardados() {
 function actualizarNotas() {
     const notas = Almacen.leerNotas(referenciaActualLector);
 
+    notasMostradas = notas.slice();
     listaNotas.innerHTML = notas.map((nota, indice) => `
         <div class="nota-guardada">
             <p></p>
@@ -381,8 +383,14 @@ document.getElementById('guardarNota').addEventListener('click', () => {
 listaNotas.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-eliminar-nota]');
     if (!boton) return;
+    const indice = Number(boton.dataset.eliminarNota);
     const notas = Almacen.leerNotas(referenciaActualLector);
-    notas.splice(Number(boton.dataset.eliminarNota), 1);
+    if (notas[indice] !== notasMostradas[indice]) {
+        actualizarNotas();
+        mostrarEstadoLector('Las notas cambiaron en otra pestaña. Revisá la lista e intentá de nuevo.', true);
+        return;
+    }
+    notas.splice(indice, 1);
     if (!Almacen.guardarNotas(referenciaActualLector, notas)) {
         avisarFalloDeGuardado('el cambio en las notas');
         return;
@@ -403,6 +411,26 @@ listaPlanes.addEventListener('click', evento => {
 
 btnVolverPlanes.addEventListener('click', volverAlSelector);
 window.addEventListener('hashchange', renderizarRuta);
+
+function sincronizarProgresoVisible() {
+    const progreso = progresoActual();
+    contenedorLecturas.querySelectorAll('input[data-dia]').forEach(casilla => {
+        const hecho = progreso[casilla.dataset.dia] === true;
+        casilla.checked = hecho;
+        casilla.closest('.dia-lectura').classList.toggle('completado', hecho);
+    });
+    actualizarProgreso();
+}
+
+window.addEventListener('storage', evento => {
+    const clave = evento.key;
+    if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id))) {
+        sincronizarProgresoVisible();
+    }
+    if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
+        actualizarNotas();
+    }
+});
 
 contenedorLecturas.addEventListener('change', evento => {
     if (!evento.target.matches('input[type="checkbox"][data-dia]')) return;

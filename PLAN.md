@@ -129,5 +129,6 @@ Si falta tiempo, recortar en este orden: tema oscuro global, pasos 4 y 5 de la F
 **Login (Supabase).**
 - Tablas `progreso` y `notas` con `user_id` y Row Level Security: cada usuario lee y escribe solo lo suyo. Sin RLS, la clave pública del navegador expone los datos de todos.
 - Primer ingreso: fusionar lo local con lo remoto; gana el cambio más reciente por día.
+- Si `cambiosProgreso` contradice al progreso guardado, vale el progreso y esa marca se trata como sin fecha.
 - La app debe seguir funcionando sin cuenta y sin conexión.
 - Pertenecer a una iglesia revela convicción religiosa, dato sensible según la Ley 25.326: pedir solo lo mínimo, consentimiento explícito y opción de borrar la cuenta. Las notas personales, privadas también para los administradores en la interfaz.
