@@ -1,75 +1,104 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Año Bíblico</title>
+    <meta name="description" content="Planes de lectura bíblica y de Elena de White para seguir tu progreso día a día.">
+    <script src="almacen.js"></script>
+    <script src="tema.js"></script>
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-    <main id="selectorPlanes" class="selector-planes">
-        <header class="encabezado-selector">
-            <h1>Planes de Encuentro</h1>
-            <p>Elige un plan para continuar con tu lectura.</p>
-        </header>
-        <div id="listaPlanes" class="lista-planes"></div>
-    </main>
-
-    <div id="pantallaApp" class="oculto">
-        <header>
-            <button id="btnVolverPlanes" class="btn-volver-planes" type="button">← Todos los planes</button>
+    <header class="barra" id="barra">
+        <div class="contenedor barra__fila">
+            <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volver a todos los planes">← Planes</button>
+            <p id="marca" class="barra__marca">Año Bíblico</p>
             <div class="configuracion">
-                <button id="btnConfig" type="button" aria-label="Configuración" aria-expanded="false">⚙️</button>
+                <button id="btnConfig" class="boton" type="button" aria-expanded="false" aria-controls="menuConfig">Ajustes</button>
                 <div id="menuConfig" class="menu-oculto">
-                    <label for="selectorTamano">Tamaño de letra:</label>
-                    <select id="selectorTamano">
-                        <option value="muy-pequeno">Muy Pequeño</option>
-                        <option value="pequeno">Pequeño</option>
-                        <option value="normal" selected>Normal</option>
-                        <option value="grande">Grande</option>
-                        <option value="muy-grande">Muy Grande</option>
-                        <option value="enorme">Enorme</option>
-                    </select>
+                    <div class="menu-campo">
+                        <label for="selectorTamano">Tamaño de letra</label>
+                        <select id="selectorTamano">
+                            <option value="muy-pequeno">Muy pequeño</option>
+                            <option value="pequeno">Pequeño</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="grande">Grande</option>
+                            <option value="muy-grande">Muy grande</option>
+                            <option value="enorme">Enorme</option>
+                        </select>
+                    </div>
+                    <div class="menu-campo">
+                        <label for="selectorTema">Tema</label>
+                        <select id="selectorTema">
+                            <option value="sistema" selected>Sistema</option>
+                            <option value="claro">Claro</option>
+                            <option value="oscuro">Oscuro</option>
+                        </select>
+                    </div>
                 </div>
             </div>
-
-            <div id="reloj" class="reloj"></div>
-            <h1 class="titulo-principal">Mi Progreso Bíblico</h1>
-            <h2 id="tituloPlan" class="titulo-plan"></h2>
-            
-            <progress id="barraProgreso" value="0" max="100"></progress>
-            <span id="porcentajeTexto">0%</span>
-            
-        </header>
-
-        <div class="tabla-contenedor">
-            <div class="encabezado-tabla">
-                <div>Día</div>
-                <div>Lectura Bíblica</div>
-                <div>Espíritu de Profecía</div>
-                <div>Título del Capítulo</div>
-            </div>
-            
-            <div id="listaLecturas"></div>
-
-            <nav class="controles-paginacion" aria-label="Navegación por semanas">
-                <div class="controles-semana">
-                    <button id="btnInicio" type="button" aria-label="Ir a la primera semana">⏮ Inicio</button>
-                    <button id="btnAnterior" type="button" aria-label="Ir a la semana anterior" disabled>← Anterior</button>
-                    <span id="indicadorSemana" aria-live="polite">Semana 1</span>
-                    <button id="btnSiguiente" type="button" aria-label="Ir a la semana siguiente">Siguiente →</button>
-                    <button id="btnFinal" type="button" aria-label="Ir a la última semana">Final ⏭</button>
-                </div>
-                <div id="numeracionPaginas" class="numeracion-paginas" aria-label="Elegir semana"></div>
-            </nav>
         </div>
-    </div>
+        <div id="cabeceraPlan" class="contenedor barra__plan oculto">
+            <h1 id="tituloPlan" class="barra__titulo" tabindex="-1"></h1>
+            <p class="barra__cuenta"><span id="porcentajeTexto" class="num"></span></p>
+            <progress id="barraProgreso" value="0" max="100" aria-label="Progreso del plan"></progress>
+        </div>
+    </header>
+
+    <main id="contenido">
+        <section id="selectorPlanes" class="pantalla" aria-labelledby="tituloSelector">
+            <div class="contenedor">
+                <div class="encabezado-selector">
+                    <h1 id="tituloSelector" tabindex="-1">Planes de Encuentro</h1>
+                    <p class="bajada">Elige un plan para continuar con tu lectura.</p>
+                </div>
+                <ol id="listaPlanes" class="lista-planes"></ol>
+            </div>
+        </section>
+
+        <section id="pantallaApp" class="pantalla oculto" aria-label="Plan de lectura">
+            <div class="contenedor">
+                <section id="proximaLectura" class="proxima" aria-labelledby="etiquetaProxima" tabindex="-1">
+                    <h2 id="etiquetaProxima" class="etiqueta">Próxima lectura</h2>
+                    <div id="proximaContenido">
+                        <p id="proximaDia" class="proxima__dia num"></p>
+                        <p id="proximaTitulo" class="proxima__titulo"></p>
+                        <ul id="proximaReferencias" class="proxima__referencias"></ul>
+                        <button id="btnMarcarSiguiente" class="boton boton--principal" type="button">Marcar como leída</button>
+                    </div>
+                    <p id="mensajeCompleto" class="proxima__completo" hidden></p>
+                </section>
+                <div id="avisoDeshacer" class="deshacer" role="status" aria-live="polite"></div>
+
+                <section class="semana" aria-labelledby="tituloSemana">
+                    <h2 id="tituloSemana" class="visually-hidden">Lecturas de la semana</h2>
+                    <nav class="navegacion-semana" aria-label="Navegación por semanas">
+                        <button id="btnAnterior" class="boton boton--icono" type="button" aria-label="Semana anterior">←</button>
+                        <label for="selectorSemana">Semana</label>
+                        <select id="selectorSemana"></select>
+                        <span id="totalSemanas" class="num" aria-hidden="true"></span>
+                        <button id="btnSiguiente" class="boton boton--icono" type="button" aria-label="Semana siguiente">→</button>
+                        <span id="indicadorSemana" class="visually-hidden" aria-live="polite"></span>
+                    </nav>
+                    <div class="encabezado-tabla" aria-hidden="true">
+                        <div>Día</div>
+                        <div>Lectura bíblica</div>
+                        <div>Espíritu de Profecía</div>
+                        <div>Título</div>
+                    </div>
+                    <div id="listaLecturas"></div>
+                </section>
+            </div>
+        </section>
+    </main>
 
     <dialog id="lectorEspiritu" class="lector-espiritu" aria-labelledby="tituloLector">
         <div class="encabezado-lector">
             <div>
-                <p class="etiqueta-lector">Espíritu de Profecía</p>
+                <p class="etiqueta">Espíritu de Profecía</p>
                 <h2 id="tituloLector">Lectura</h2>
                 <p id="referenciaLector" class="referencia-lector"></p>
             </div>
@@ -83,7 +112,6 @@
             </div>
             <button id="resaltarTexto" type="button">Resaltar selección</button>
             <button id="alternarNotas" type="button" aria-expanded="false">Notas</button>
-            <button id="alternarTemaLector" type="button" aria-pressed="false">Modo oscuro</button>
             <span id="estadoLector" class="estado-lector" role="status" aria-live="polite"></span>
         </div>
         <section id="panelNotas" class="panel-notas" hidden>
@@ -99,7 +127,6 @@
 
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>
 
-    <script src="almacen.js"></script>
     <script src="planes.js"></script>
     <script src="planes/patriarcas-profetas.js"></script>
     <script src="planes/profetas-reyes.js"></script>

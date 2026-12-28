@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --color-error: oklch(52% 0.19 27); --color-scrim: oklch(0% 0 0 / 0.6);
+  --color-paper: oklch(97% 0.007 86); --color-paper-2: oklch(94% 0.010 86); --color-paper-3: oklch(91% 0.012 84);
+  --color-ink: oklch(16% 0.012 280); --color-ink-2: oklch(29% 0.011 280); --color-muted: oklch(48% 0.010 75);
+  --color-rule: oklch(85% 0.009 85); --color-rule-2: oklch(64% 0.010 80);
+  --color-accent: oklch(42% 0.09 255); --color-accent-ink: oklch(98% 0.005 88); --color-focus: var(--color-accent);
+  --font-display: "Bricolage Grotesque", ui-sans-serif, sans-serif; --font-body: "Source Serif 4", ui-serif, Georgia, serif;
+  --rule-hair: 1px; --rule-heavy: 4px;
+  --tracking-display: -0.012em; --display-weight: 800;
+  --touch: 44px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(19% 0.008 80); --color-paper-2: oklch(23% 0.009 80); --color-paper-3: oklch(28% 0.010 80);
+  --color-ink: oklch(93% 0.008 86); --color-ink-2: oklch(85% 0.008 86); --color-muted: oklch(68% 0.010 80);
+  --color-rule: oklch(34% 0.010 80); --color-rule-2: oklch(52% 0.010 80);
+  --color-accent: oklch(76% 0.08 250); --color-accent-ink: oklch(19% 0.008 80);
+  --color-error: oklch(72% 0.14 27);
+}

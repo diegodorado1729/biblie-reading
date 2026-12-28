@@ -1,26 +1,44 @@
 const DIAS_POR_PAGINA = 7;
-const CLAVE_TAMANO = 'tamanoLetraPreferido';
+const CLAVE_ESCALA_LECTOR = 'escalaTextoLector';
 let planActual = null;
 let planAnual = [];
 let semanaActual = 0;
+let ultimaMarca = null;
+let referenciaActualLector = '';
+let rutaInicial = true;
+let ultimoPlanId = null;
+let notasMostradas = [];
+let temporizadorAviso = null;
 
+const marca = document.getElementById('marca');
 const selectorPlanes = document.getElementById('selectorPlanes');
+const tituloSelector = document.getElementById('tituloSelector');
 const listaPlanes = document.getElementById('listaPlanes');
 const pantallaApp = document.getElementById('pantallaApp');
+const cabeceraPlan = document.getElementById('cabeceraPlan');
 const tituloPlan = document.getElementById('tituloPlan');
 const btnVolverPlanes = document.getElementById('btnVolverPlanes');
 const contenedorLecturas = document.getElementById('listaLecturas');
 const barraProgreso = document.getElementById('barraProgreso');
 const porcentajeTexto = document.getElementById('porcentajeTexto');
+const proximaLectura = document.getElementById('proximaLectura');
+const etiquetaProxima = document.getElementById('etiquetaProxima');
+const proximaContenido = document.getElementById('proximaContenido');
+const proximaDia = document.getElementById('proximaDia');
+const proximaTitulo = document.getElementById('proximaTitulo');
+const proximaReferencias = document.getElementById('proximaReferencias');
+const btnMarcarSiguiente = document.getElementById('btnMarcarSiguiente');
+const mensajeCompleto = document.getElementById('mensajeCompleto');
+const avisoDeshacer = document.getElementById('avisoDeshacer');
 const btnAnterior = document.getElementById('btnAnterior');
 const btnSiguiente = document.getElementById('btnSiguiente');
-const btnInicio = document.getElementById('btnInicio');
-const btnFinal = document.getElementById('btnFinal');
+const selectorSemana = document.getElementById('selectorSemana');
+const totalSemanasTexto = document.getElementById('totalSemanas');
 const indicadorSemana = document.getElementById('indicadorSemana');
-const numeracionPaginas = document.getElementById('numeracionPaginas');
 const btnConfig = document.getElementById('btnConfig');
 const menuConfig = document.getElementById('menuConfig');
 const selectorTamano = document.getElementById('selectorTamano');
+const selectorTema = document.getElementById('selectorTema');
 const lectorEspiritu = document.getElementById('lectorEspiritu');
 const cerrarLector = document.getElementById('cerrarLector');
 const tituloLector = document.getElementById('tituloLector');
@@ -31,14 +49,7 @@ const panelNotas = document.getElementById('panelNotas');
 const nuevaNota = document.getElementById('nuevaNota');
 const listaNotas = document.getElementById('listaNotas');
 const estadoLector = document.getElementById('estadoLector');
-const CLAVE_ESCALA_LECTOR = 'escalaTextoLector';
-const CLAVE_TEMA_LECTOR = 'temaOscuroLector';
-let referenciaActualLector = '';
-let notasMostradas = [];
-
-const TAMANOS_VALIDOS = ['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme'];
 const avisoAlmacen = document.getElementById('avisoAlmacen');
-let temporizadorAviso = null;
 
 function progresoActual() {
     return Almacen.leerProgreso(planActual.id);
@@ -101,36 +112,82 @@ function planDisponible(plan) {
     return Boolean(plan.disponible && Array.isArray(datos) && datos.length > 0);
 }
 
+function ultimoDiaDe(datos) {
+    return datos.reduce((mayor, lectura) => Math.max(mayor, Number(lectura.dia)), 0);
+}
+
 function renderizarPlanes() {
     listaPlanes.innerHTML = PLANES_ENCUENTRO.map(plan => {
         const disponible = planDisponible(plan);
+        let meta = '<span class="estado-franja-plan">En preparación</span>';
+
+        if (disponible) {
+            const datos = window.PLANES_DATOS[plan.id];
+            const progreso = Almacen.leerProgreso(plan.id);
+            const hechos = datos.filter(lectura => progreso[lectura.dia] === true).length;
+            let estado = 'Disponible';
+            if (plan.parcial) estado = `Disponible hasta el día ${ultimoDiaDe(datos)}`;
+            else if (hechos === datos.length) estado = 'Completado';
+            meta = `<span class="progreso-franja num">${hechos} / ${datos.length}</span><span class="estado-franja-plan">${estado}</span>`;
+        }
+
         return `
-            <button class="franja-plan${disponible ? '' : ' plan-en-preparacion'}"
-                    type="button" data-plan="${plan.id}" ${disponible ? '' : 'disabled'}>
-                <span class="nombre-franja-plan">${plan.titulo}</span>
-                <span class="estado-franja-plan">${disponible ? 'Disponible' : 'En preparación'}</span>
-            </button>
+            <li>
+                <button class="franja-plan${disponible ? '' : ' plan-en-preparacion'}"
+                        type="button" data-plan="${plan.id}" ${disponible ? '' : 'disabled'}>
+                    <span class="nombre-franja-plan">${escaparHtml(plan.titulo)}</span>
+                    <span class="meta-franja-plan">${meta}</span>
+                </button>
+            </li>
         `;
     }).join('');
 }
 
+function ocultarDeshacer() {
+    ultimaMarca = null;
+    avisoDeshacer.innerHTML = '';
+}
+
+function moverFocoTrasNavegar(destino) {
+    if (rutaInicial || !destino) return;
+    const activo = document.activeElement;
+    const visible = activo && activo !== document.body && activo.getClientRects().length > 0;
+    if (!visible) destino.focus();
+}
+
 function mostrarPlan(plan) {
     planActual = plan;
+    ultimoPlanId = plan.id;
     planAnual = window.PLANES_DATOS[plan.id];
     semanaActual = 0;
+    ocultarDeshacer();
+    selectorSemana.innerHTML = '';
     tituloPlan.textContent = plan.titulo;
     selectorPlanes.classList.add('oculto');
     pantallaApp.classList.remove('oculto');
+    marca.classList.add('oculto');
+    btnVolverPlanes.classList.remove('oculto');
+    cabeceraPlan.classList.remove('oculto');
     calcularSemanaInicial();
     cargarLecturas();
+    actualizarProxima();
+    moverFocoTrasNavegar(tituloPlan);
 }
 
 function mostrarSelector() {
     pantallaApp.classList.add('oculto');
+    cabeceraPlan.classList.add('oculto');
+    btnVolverPlanes.classList.add('oculto');
+    marca.classList.remove('oculto');
     selectorPlanes.classList.remove('oculto');
     planActual = null;
     planAnual = [];
     semanaActual = 0;
+    ocultarDeshacer();
+    renderizarPlanes();
+    moverFocoTrasNavegar(
+        listaPlanes.querySelector(`button[data-plan="${ultimoPlanId}"]`) || tituloSelector
+    );
 }
 
 function idDeRuta() {
@@ -155,11 +212,13 @@ function renderizarRuta() {
 
     if (plan && planDisponible(plan)) {
         if (!planActual || planActual.id !== plan.id) mostrarPlan(plan);
+        rutaInicial = false;
         return;
     }
 
     if (location.hash) limpiarHash();
     mostrarSelector();
+    rutaInicial = false;
 }
 
 function irAlPlan(id) {
@@ -176,12 +235,24 @@ function volverAlSelector() {
     renderizarRuta();
 }
 
+function totalSemanas() {
+    return Math.ceil(planAnual.length / DIAS_POR_PAGINA);
+}
+
+function semanaDelDia(dia) {
+    const indice = planAnual.findIndex(lectura => Number(lectura.dia) === Number(dia));
+    return indice < 0 ? 0 : Math.floor(indice / DIAS_POR_PAGINA);
+}
+
+function proximaPendiente(progreso = progresoActual()) {
+    return planAnual.find(lectura => progreso[lectura.dia] !== true) || null;
+}
+
 function calcularSemanaInicial() {
-    const progreso = progresoActual();
-    const indicePendiente = planAnual.findIndex(lectura => !progreso[lectura.dia]);
-    semanaActual = indicePendiente === -1
-        ? Math.max(0, Math.ceil(planAnual.length / DIAS_POR_PAGINA) - 1)
-        : Math.floor(indicePendiente / DIAS_POR_PAGINA);
+    const pendiente = proximaPendiente();
+    semanaActual = pendiente
+        ? semanaDelDia(pendiente.dia)
+        : Math.max(0, totalSemanas() - 1);
 }
 
 function actualizarProgreso() {
@@ -195,20 +266,48 @@ function actualizarProgreso() {
     porcentajeTexto.textContent = `${porcentaje}% (${diasCompletados} / ${planAnual.length})`;
 }
 
+function actualizarProxima() {
+    const lectura = proximaPendiente();
+    const teniaFoco = proximaContenido.contains(document.activeElement);
+
+    if (!lectura) {
+        proximaContenido.classList.add('oculto');
+        mensajeCompleto.hidden = false;
+        etiquetaProxima.textContent = 'Progreso';
+        mensajeCompleto.textContent = planActual.parcial
+            ? `Completaste las lecturas disponibles (hasta el día ${ultimoDiaDe(planAnual)})`
+            : 'Completaste el plan';
+        if (teniaFoco) proximaLectura.focus();
+        return;
+    }
+
+    mensajeCompleto.hidden = true;
+    proximaContenido.classList.remove('oculto');
+    etiquetaProxima.textContent = 'Próxima lectura';
+    proximaDia.textContent = `Día ${lectura.dia}`;
+    proximaTitulo.textContent = lectura.titulo || '';
+    const referencias = [];
+    if (lectura.lecturabiblica) {
+        referencias.push(`<li><span class="rotulo">Biblia</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}</li>`);
+    }
+    if (lectura.espirituprofecia) {
+        referencias.push(`<li><span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.titulo || `Lectura del día ${lectura.dia}`)}</li>`);
+    }
+    proximaReferencias.innerHTML = referencias.join('');
+    btnMarcarSiguiente.dataset.dia = String(lectura.dia);
+}
+
 function actualizarControles() {
-    const totalSemanas = Math.ceil(planAnual.length / DIAS_POR_PAGINA);
-    indicadorSemana.textContent = totalSemanas
-        ? `Semana ${semanaActual + 1} de ${totalSemanas}`
-        : 'Sin datos';
-    btnAnterior.disabled = semanaActual === 0;
-    btnSiguiente.disabled = semanaActual >= totalSemanas - 1;
-    btnInicio.disabled = semanaActual === 0;
-    btnFinal.disabled = totalSemanas === 0 || semanaActual === totalSemanas - 1;
-    numeracionPaginas.innerHTML = Array.from({ length: totalSemanas }, (_, indice) => {
-        const numeroSemana = indice + 1;
-        const actual = indice === semanaActual;
-        return `<button type="button" class="numero-pagina${actual ? ' actual' : ''}" data-semana="${indice}" aria-label="Ir a la semana ${numeroSemana}" ${actual ? 'aria-current="page"' : ''}>${numeroSemana}</button>`;
-    }).join('');
+    const total = totalSemanas();
+    if (selectorSemana.options.length !== total) {
+        selectorSemana.innerHTML = Array.from({ length: total }, (_, indice) =>
+            `<option value="${indice}">${indice + 1}</option>`).join('');
+    }
+    selectorSemana.value = String(semanaActual);
+    totalSemanasTexto.textContent = total ? `de ${total}` : '';
+    indicadorSemana.textContent = total ? `Semana ${semanaActual + 1} de ${total}` : 'Sin datos';
+    btnAnterior.setAttribute('aria-disabled', String(semanaActual === 0));
+    btnSiguiente.setAttribute('aria-disabled', String(semanaActual >= total - 1));
 }
 
 function cargarLecturas() {
@@ -218,15 +317,20 @@ function cargarLecturas() {
 
     contenedorLecturas.innerHTML = lecturasSemana.map(lectura => {
         const completado = progreso[lectura.dia] === true;
+        const titulo = lectura.titulo || '';
         return `
-            <div class="dia-lectura ${completado ? 'completado' : ''}" id="fila-${lectura.dia}">
+            <div class="dia-lectura${completado ? ' completado' : ''}" id="fila-${lectura.dia}">
                 <div class="celda-dia">
                     <input type="checkbox" id="dia${lectura.dia}" data-dia="${lectura.dia}" ${completado ? 'checked' : ''}>
-                    <label for="dia${lectura.dia}">${lectura.dia}</label>
+                    <label for="dia${lectura.dia}">Día ${lectura.dia}</label>
                 </div>
-                <div>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}</div>
-                <div>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.titulo || `Lectura del día ${lectura.dia}`)}</div>
-                <div>${lectura.titulo ? `<em>${escaparHtml(lectura.titulo)}</em>` : ''}</div>
+                <div class="celda${lectura.lecturabiblica ? '' : ' celda--vacia'}">
+                    <span class="rotulo">Lectura bíblica</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}
+                </div>
+                <div class="celda${lectura.espirituprofecia ? '' : ' celda--vacia'}">
+                    <span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', titulo || `Lectura del día ${lectura.dia}`)}
+                </div>
+                <div class="celda celda-titulo${titulo ? '' : ' celda--vacia'}">${titulo ? `<em>${escaparHtml(titulo)}</em>` : ''}</div>
             </div>
         `;
     }).join('');
@@ -235,7 +339,115 @@ function cargarLecturas() {
     actualizarControles();
 }
 
-contenedorLecturas.addEventListener('click', evento => {
+function sincronizarProgresoVisible() {
+    const progreso = progresoActual();
+    contenedorLecturas.querySelectorAll('input[data-dia]').forEach(casilla => {
+        const hecho = progreso[casilla.dataset.dia] === true;
+        casilla.checked = hecho;
+        casilla.closest('.dia-lectura').classList.toggle('completado', hecho);
+    });
+    actualizarProgreso();
+}
+
+function aplicarMarca(dia, hecho) {
+    const antes = proximaPendiente();
+    if (!Almacen.marcarDia(planActual.id, dia, hecho)) {
+        avisarFalloDeGuardado('tu progreso');
+        return null;
+    }
+    ocultarAvisoAlmacen();
+
+    const despues = proximaPendiente();
+    let avanzo = null;
+    if (antes && despues) {
+        const origen = semanaDelDia(antes.dia);
+        const destino = semanaDelDia(despues.dia);
+        if (semanaActual === origen && destino > origen) {
+            semanaActual = destino;
+            avanzo = { origen, destino };
+        }
+    }
+    return { antes, despues, avanzo };
+}
+
+function mostrarDeshacer(dia) {
+    avisoDeshacer.innerHTML = `
+        <div class="deshacer__caja">
+            <span>Día ${dia} marcado como leído.</span>
+            <button id="btnDeshacer" type="button">Deshacer</button>
+        </div>
+    `;
+}
+
+contenedorLecturas.addEventListener('change', evento => {
+    if (!evento.target.matches('input[type="checkbox"][data-dia]')) return;
+
+    const casilla = evento.target;
+    const hecho = casilla.checked;
+    const resultado = aplicarMarca(casilla.dataset.dia, hecho);
+    if (!resultado) {
+        casilla.checked = !hecho;
+        return;
+    }
+
+    ocultarDeshacer();
+    if (resultado.avanzo) {
+        cargarLecturas();
+        const siguiente = document.getElementById(`dia${resultado.despues.dia}`);
+        if (siguiente) siguiente.focus();
+    } else {
+        sincronizarProgresoVisible();
+    }
+    actualizarProxima();
+});
+
+btnMarcarSiguiente.addEventListener('click', () => {
+    const dia = Number(btnMarcarSiguiente.dataset.dia);
+    if (!dia) return;
+
+    const resultado = aplicarMarca(dia, true);
+    if (!resultado) return;
+
+    if (resultado.avanzo) cargarLecturas();
+    else sincronizarProgresoVisible();
+    actualizarProxima();
+    ultimaMarca = { dia, avanzo: resultado.avanzo };
+    mostrarDeshacer(dia);
+});
+
+avisoDeshacer.addEventListener('click', evento => {
+    if (!evento.target.closest('#btnDeshacer') || !ultimaMarca) return;
+
+    const { dia, avanzo } = ultimaMarca;
+    if (!Almacen.marcarDia(planActual.id, dia, false)) {
+        avisarFalloDeGuardado('tu progreso');
+        return;
+    }
+    ocultarAvisoAlmacen();
+
+    if (avanzo && semanaActual === avanzo.destino) {
+        semanaActual = avanzo.origen;
+        cargarLecturas();
+    } else {
+        sincronizarProgresoVisible();
+    }
+    ocultarDeshacer();
+    actualizarProxima();
+    btnMarcarSiguiente.focus();
+});
+
+function irASemana(indice) {
+    const limite = totalSemanas() - 1;
+    if (indice < 0 || indice > limite || indice === semanaActual) return;
+    semanaActual = indice;
+    cargarLecturas();
+}
+
+btnAnterior.addEventListener('click', () => irASemana(semanaActual - 1));
+btnSiguiente.addEventListener('click', () => irASemana(semanaActual + 1));
+selectorSemana.addEventListener('change', () => irASemana(Number(selectorSemana.value)));
+
+pantallaApp.addEventListener('click', evento => {
     const botonLectura = evento.target.closest('button[data-referencia]');
     if (!botonLectura) return;
 
@@ -280,14 +492,6 @@ function cambiarEscalaLector(cambio) {
 
 document.getElementById('reducirTexto').addEventListener('click', () => cambiarEscalaLector(-10));
 document.getElementById('aumentarTexto').addEventListener('click', () => cambiarEscalaLector(10));
-document.getElementById('alternarTemaLector').addEventListener('click', evento => {
-    const oscuro = lectorEspiritu.classList.toggle('lectura-oscura');
-    evento.currentTarget.setAttribute('aria-pressed', String(oscuro));
-    evento.currentTarget.textContent = oscuro ? 'Modo claro' : 'Modo oscuro';
-    if (!Almacen.guardarPreferencia(CLAVE_TEMA_LECTOR, oscuro)) {
-        avisarFalloDeGuardado('el modo de lectura');
-    }
-});
 
 document.getElementById('alternarNotas').addEventListener('click', evento => {
     panelNotas.hidden = !panelNotas.hidden;
@@ -342,9 +546,9 @@ function aplicarResaltadosGuardados() {
             const rango = document.createRange();
             rango.setStart(nodo, posicion);
             rango.setEnd(nodo, posicion + texto.length);
-            const marca = document.createElement('mark');
-            marca.className = 'resaltado-lector';
-            rango.surroundContents(marca);
+            const marcaResaltado = document.createElement('mark');
+            marcaResaltado.className = 'resaltado-lector';
+            rango.surroundContents(marcaResaltado);
             break;
         }
     });
@@ -398,12 +602,6 @@ listaNotas.addEventListener('click', evento => {
     actualizarNotas();
 });
 
-aplicarEscalaLector();
-const temaOscuroGuardado = Almacen.leerPreferencia(CLAVE_TEMA_LECTOR) === 'true';
-lectorEspiritu.classList.toggle('lectura-oscura', temaOscuroGuardado);
-document.getElementById('alternarTemaLector').setAttribute('aria-pressed', String(temaOscuroGuardado));
-document.getElementById('alternarTemaLector').textContent = temaOscuroGuardado ? 'Modo claro' : 'Modo oscuro';
-
 listaPlanes.addEventListener('click', evento => {
     const botonPlan = evento.target.closest('button[data-plan]');
     if (botonPlan && !botonPlan.disabled) irAlPlan(botonPlan.dataset.plan);
@@ -412,74 +610,23 @@ listaPlanes.addEventListener('click', evento => {
 btnVolverPlanes.addEventListener('click', volverAlSelector);
 window.addEventListener('hashchange', renderizarRuta);
 
-function sincronizarProgresoVisible() {
-    const progreso = progresoActual();
-    contenedorLecturas.querySelectorAll('input[data-dia]').forEach(casilla => {
-        const hecho = progreso[casilla.dataset.dia] === true;
-        casilla.checked = hecho;
-        casilla.closest('.dia-lectura').classList.toggle('completado', hecho);
-    });
-    actualizarProgreso();
+function cargarConfiguracionInicial() {
+    selectorTamano.value = Apariencia.tamanoGuardado();
+    selectorTema.value = Apariencia.temaGuardado();
 }
 
-window.addEventListener('storage', evento => {
-    const clave = evento.key;
-    if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id))) {
-        sincronizarProgresoVisible();
-    }
-    if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
-        actualizarNotas();
+selectorTamano.addEventListener('change', evento => {
+    Apariencia.aplicarTamano(evento.target.value);
+    if (!Almacen.guardarPreferencia(Apariencia.CLAVE_TAMANO, evento.target.value)) {
+        avisarFalloDeGuardado('el tamaño de letra');
     }
 });
 
-contenedorLecturas.addEventListener('change', evento => {
-    if (!evento.target.matches('input[type="checkbox"][data-dia]')) return;
-
-    const casilla = evento.target;
-    const dia = casilla.dataset.dia;
-    if (!Almacen.marcarDia(planActual.id, dia, casilla.checked)) {
-        casilla.checked = !casilla.checked;
-        avisarFalloDeGuardado('tu progreso');
-        return;
+selectorTema.addEventListener('change', evento => {
+    Apariencia.aplicarTema(evento.target.value);
+    if (!Almacen.guardarPreferencia(Apariencia.CLAVE_TEMA, evento.target.value)) {
+        avisarFalloDeGuardado('el tema');
     }
-
-    ocultarAvisoAlmacen();
-    const fila = document.getElementById(`fila-${dia}`);
-    fila.classList.toggle('completado', casilla.checked);
-    actualizarProgreso();
-});
-
-btnAnterior.addEventListener('click', () => {
-    if (semanaActual > 0) {
-        semanaActual--;
-        cargarLecturas();
-    }
-});
-
-btnSiguiente.addEventListener('click', () => {
-    const totalSemanas = Math.ceil(planAnual.length / DIAS_POR_PAGINA);
-    if (semanaActual < totalSemanas - 1) {
-        semanaActual++;
-        cargarLecturas();
-    }
-});
-
-btnInicio.addEventListener('click', () => {
-    semanaActual = 0;
-    cargarLecturas();
-});
-
-btnFinal.addEventListener('click', () => {
-    semanaActual = Math.max(0, Math.ceil(planAnual.length / DIAS_POR_PAGINA) - 1);
-    cargarLecturas();
-});
-
-numeracionPaginas.addEventListener('click', evento => {
-    const botonSemana = evento.target.closest('button[data-semana]');
-    if (!botonSemana) return;
-
-    semanaActual = Number(botonSemana.dataset.semana);
-    cargarLecturas();
 });
 
 function cerrarMenuConfig() {
@@ -505,40 +652,30 @@ document.addEventListener('click', evento => {
     cerrarMenuConfig();
 });
 
-selectorTamano.addEventListener('change', evento => {
-    document.body.classList.remove(
-        'texto-muy-pequeno', 'texto-pequeno', 'texto-grande',
-        'texto-muy-grande', 'texto-enorme'
-    );
+document.addEventListener('focusin', evento => {
+    if (!menuConfig.classList.contains('activo')) return;
+    if (evento.target.closest('.configuracion')) return;
+    cerrarMenuConfig();
+});
 
-    if (evento.target.value !== 'normal') {
-        document.body.classList.add(`texto-${evento.target.value}`);
+window.addEventListener('storage', evento => {
+    const clave = evento.key;
+    if (clave === null || [Apariencia.CLAVE_TEMA, Apariencia.CLAVE_TAMANO, Apariencia.CLAVE_TEMA_LECTOR].includes(clave)) {
+        Apariencia.reaplicar();
+        cargarConfiguracionInicial();
     }
-
-    if (!Almacen.guardarPreferencia(CLAVE_TAMANO, evento.target.value)) {
-        avisarFalloDeGuardado('el tamaño de letra');
+    if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id))) {
+        sincronizarProgresoVisible();
+        actualizarProxima();
+    } else if (!planActual && (clave === null || /^progreso/.test(clave))) {
+        renderizarPlanes();
+    }
+    if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
+        actualizarNotas();
     }
 });
 
-function cargarConfiguracionInicial() {
-    const leido = Almacen.leerPreferencia(CLAVE_TAMANO);
-    const tamanoGuardado = TAMANOS_VALIDOS.includes(leido) ? leido : 'normal';
-    selectorTamano.value = tamanoGuardado;
-    if (tamanoGuardado !== 'normal') {
-        document.body.classList.add(`texto-${tamanoGuardado}`);
-    }
-}
-
-function actualizarReloj() {
-    const reloj = document.getElementById('reloj');
-    reloj.textContent = new Date().toLocaleString('es-AR', {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-    });
-}
-
+aplicarEscalaLector();
 cargarConfiguracionInicial();
 renderizarPlanes();
 renderizarRuta();
-actualizarReloj();
-setInterval(actualizarReloj, 60_000);
