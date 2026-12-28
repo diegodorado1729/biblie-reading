@@ -300,6 +300,29 @@ input[type="checkbox"] {
     display: none;
 }
 
+.estado-lector.con-error {
+    color: #a3262a;
+    font-weight: 600;
+}
+
+.aviso-almacen {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 2000;
+    padding: 12px 16px;
+    border-left: 4px solid #a3262a;
+    color: #fff;
+    background: #3a1517;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.aviso-almacen[hidden] {
+    display: none;
+}
+
 .panel-notas[hidden],
 .lista-notas[hidden] {
     display: none;

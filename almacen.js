@@ -1,0 +1,153 @@
+const Almacen = (function () {
+    'use strict';
+
+    const SUFIJO_CORRUPTO = ':corrupto';
+    const CLAVES_HEREDADAS = { 'patriarcas-profetas': 'progresoBiblico2026' };
+    const VALIDADORES = {
+        objeto: valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor),
+        lista: valor => Array.isArray(valor)
+    };
+    let ultimoError = null;
+
+    function clasificarError(error) {
+        if (!error) return 'otro';
+        if (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+            || error.code === 22 || error.code === 1014) return 'cuota';
+        if (error.name === 'SecurityError') return 'bloqueado';
+        return 'otro';
+    }
+
+    function almacenamiento() {
+        try {
+            return window.localStorage || null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function leerTexto(clave) {
+        const area = almacenamiento();
+        if (!area) return null;
+        try {
+            return area.getItem(clave);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function escribirTexto(clave, texto) {
+        const area = almacenamiento();
+        if (!area) {
+            ultimoError = 'bloqueado';
+            return false;
+        }
+        try {
+            area.setItem(clave, texto);
+            return true;
+        } catch (error) {
+            ultimoError = clasificarError(error);
+            return false;
+        }
+    }
+
+    function analizar(texto, tipo) {
+        if (texto === null) return { valor: null, corrupto: false };
+        let valor;
+        try {
+            valor = JSON.parse(texto);
+        } catch (error) {
+            return { valor: null, corrupto: true };
+        }
+        if (valor === null) return { valor: null, corrupto: false };
+        if (!VALIDADORES[tipo](valor)) return { valor: null, corrupto: true };
+        return { valor, corrupto: false };
+    }
+
+    function leerJSON(clave, tipo) {
+        const { valor } = analizar(leerTexto(clave), tipo);
+        if (valor !== null) return valor;
+        return tipo === 'lista' ? [] : {};
+    }
+
+    function escribirJSON(clave, valor, tipo) {
+        ultimoError = null;
+        let texto;
+        try {
+            texto = JSON.stringify(valor);
+        } catch (error) {
+            ultimoError = 'otro';
+            return false;
+        }
+        const previo = leerTexto(clave);
+        if (previo !== null && analizar(previo, tipo).corrupto) {
+            escribirTexto(clave + SUFIJO_CORRUPTO, previo);
+            ultimoError = null;
+        }
+        return escribirTexto(clave, texto);
+    }
+
+    function soloTextos(lista) {
+        return lista.filter(elemento => typeof elemento === 'string');
+    }
+
+    function claveProgreso(planId) {
+        return CLAVES_HEREDADAS[planId] || `progresoPlanEncuentro:${planId}`;
+    }
+
+    function leerProgreso(planId) {
+        return leerJSON(claveProgreso(planId), 'objeto');
+    }
+
+    function registrarCambio(planId, dia, hecho) {
+        const clave = `cambiosProgreso:${planId}`;
+        const cambios = leerJSON(clave, 'objeto');
+        cambios[String(dia)] = { hecho, ts: Date.now() };
+        escribirJSON(clave, cambios, 'objeto');
+    }
+
+    function marcarDia(planId, dia, hecho) {
+        const marca = Boolean(hecho);
+        const progreso = leerProgreso(planId);
+        progreso[String(dia)] = marca;
+        if (!escribirJSON(claveProgreso(planId), progreso, 'objeto')) return false;
+        registrarCambio(planId, dia, marca);
+        return true;
+    }
+
+    function leerNotas(ref) {
+        return soloTextos(leerJSON(`notasLector:${ref}`, 'lista'));
+    }
+
+    function guardarNotas(ref, notas) {
+        return escribirJSON(`notasLector:${ref}`, notas, 'lista');
+    }
+
+    function leerResaltados(ref) {
+        return soloTextos(leerJSON(`resaltadosLector:${ref}`, 'lista'));
+    }
+
+    function guardarResaltados(ref, lista) {
+        return escribirJSON(`resaltadosLector:${ref}`, lista, 'lista');
+    }
+
+    function leerPreferencia(clave) {
+        return leerTexto(clave);
+    }
+
+    function guardarPreferencia(clave, valor) {
+        ultimoError = null;
+        return escribirTexto(clave, String(valor));
+    }
+
+    return {
+        leerProgreso,
+        marcarDia,
+        leerNotas,
+        guardarNotas,
+        leerResaltados,
+        guardarResaltados,
+        leerPreferencia,
+        guardarPreferencia,
+        ultimoError: () => ultimoError
+    };
+})();

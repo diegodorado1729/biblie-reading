@@ -35,21 +35,41 @@ const CLAVE_ESCALA_LECTOR = 'escalaTextoLector';
 const CLAVE_TEMA_LECTOR = 'temaOscuroLector';
 let referenciaActualLector = '';
 
-function claveProgresoActual() {
-    if (planActual.id === 'patriarcas-profetas') return 'progresoBiblico2026';
-    return `progresoPlanEncuentro:${planActual.id}`;
+const TAMANOS_VALIDOS = ['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme'];
+const avisoAlmacen = document.getElementById('avisoAlmacen');
+let temporizadorAviso = null;
+
+function progresoActual() {
+    return Almacen.leerProgreso(planActual.id);
 }
 
-function leerProgreso() {
-    try {
-        return JSON.parse(localStorage.getItem(claveProgresoActual())) || {};
-    } catch (error) {
-        return {};
+function mostrarEstadoLector(texto, esError = false) {
+    estadoLector.textContent = texto;
+    estadoLector.classList.toggle('con-error', esError);
+}
+
+function avisarFalloDeGuardado(que) {
+    const motivos = {
+        cuota: 'El almacenamiento del navegador está lleno.',
+        bloqueado: 'El navegador bloquea el almacenamiento de este sitio.'
+    };
+    const motivo = motivos[Almacen.ultimoError()] || '';
+    const texto = `No se pudo guardar ${que}. ${motivo}`.trim();
+
+    if (lectorEspiritu.open) {
+        mostrarEstadoLector(texto, true);
+        return;
     }
+
+    avisoAlmacen.textContent = texto;
+    avisoAlmacen.hidden = false;
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(ocultarAvisoAlmacen, 10_000);
 }
 
-function guardarProgreso(progreso) {
-    localStorage.setItem(claveProgresoActual(), JSON.stringify(progreso));
+function ocultarAvisoAlmacen() {
+    clearTimeout(temporizadorAviso);
+    avisoAlmacen.hidden = true;
 }
 
 function escaparHtml(texto) {
@@ -156,7 +176,7 @@ function volverAlSelector() {
 }
 
 function calcularSemanaInicial() {
-    const progreso = leerProgreso();
+    const progreso = progresoActual();
     const indicePendiente = planAnual.findIndex(lectura => !progreso[lectura.dia]);
     semanaActual = indicePendiente === -1
         ? Math.max(0, Math.ceil(planAnual.length / DIAS_POR_PAGINA) - 1)
@@ -164,7 +184,7 @@ function calcularSemanaInicial() {
 }
 
 function actualizarProgreso() {
-    const progreso = leerProgreso();
+    const progreso = progresoActual();
     const diasCompletados = planAnual.filter(lectura => progreso[lectura.dia] === true).length;
     const porcentaje = planAnual.length
         ? Math.floor((diasCompletados / planAnual.length) * 100)
@@ -191,7 +211,7 @@ function actualizarControles() {
 }
 
 function cargarLecturas() {
-    const progreso = leerProgreso();
+    const progreso = progresoActual();
     const inicio = semanaActual * DIAS_POR_PAGINA;
     const lecturasSemana = planAnual.slice(inicio, inicio + DIAS_POR_PAGINA);
 
@@ -221,7 +241,7 @@ contenedorLecturas.addEventListener('click', evento => {
     tituloLector.textContent = botonLectura.dataset.titulo || 'Lectura de Elena de White';
     referenciaLector.textContent = botonLectura.dataset.referencia;
     referenciaActualLector = botonLectura.dataset.referencia;
-    estadoLector.textContent = '';
+    mostrarEstadoLector('');
     contenidoLector.innerHTML = `
         <p class="aviso-contenido-provisional">Texto de muestra: este contenido es provisional y no corresponde a una traducción de Elena de White.</p>
         <p>Este espacio está preparado para mostrar aquí la lectura completa asociada con la referencia seleccionada. Cuando se incorpore la traducción autorizada, el texto podrá presentarse con sus párrafos y formato de lectura.</p>
@@ -241,28 +261,31 @@ lectorEspiritu.addEventListener('click', evento => {
 });
 
 function obtenerEscalaLector() {
-    return Math.min(180, Math.max(80, Number(localStorage.getItem(CLAVE_ESCALA_LECTOR)) || 100));
+    return Math.min(180, Math.max(80, Number(Almacen.leerPreferencia(CLAVE_ESCALA_LECTOR)) || 100));
 }
 
-function aplicarEscalaLector() {
-    const escala = obtenerEscalaLector();
+function aplicarEscalaLector(escala = obtenerEscalaLector()) {
     contenidoLector.style.fontSize = `${1.15 * escala / 100}rem`;
     escalaTexto.textContent = `${escala}%`;
 }
 
 function cambiarEscalaLector(cambio) {
     const escala = Math.min(180, Math.max(80, obtenerEscalaLector() + cambio));
-    localStorage.setItem(CLAVE_ESCALA_LECTOR, String(escala));
-    aplicarEscalaLector();
+    aplicarEscalaLector(escala);
+    if (!Almacen.guardarPreferencia(CLAVE_ESCALA_LECTOR, escala)) {
+        avisarFalloDeGuardado('el tamaño del texto');
+    }
 }
 
 document.getElementById('reducirTexto').addEventListener('click', () => cambiarEscalaLector(-10));
 document.getElementById('aumentarTexto').addEventListener('click', () => cambiarEscalaLector(10));
 document.getElementById('alternarTemaLector').addEventListener('click', evento => {
     const oscuro = lectorEspiritu.classList.toggle('lectura-oscura');
-    localStorage.setItem(CLAVE_TEMA_LECTOR, String(oscuro));
     evento.currentTarget.setAttribute('aria-pressed', String(oscuro));
     evento.currentTarget.textContent = oscuro ? 'Modo claro' : 'Modo oscuro';
+    if (!Almacen.guardarPreferencia(CLAVE_TEMA_LECTOR, oscuro)) {
+        avisarFalloDeGuardado('el modo de lectura');
+    }
 });
 
 document.getElementById('alternarNotas').addEventListener('click', evento => {
@@ -277,7 +300,7 @@ botonResaltar.addEventListener('click', () => {
     const seleccion = window.getSelection();
     const texto = seleccion?.toString().trim();
     if (!texto || !contenidoLector.contains(seleccion.anchorNode) || !contenidoLector.contains(seleccion.focusNode)) {
-        estadoLector.textContent = 'Selecciona una parte del texto para resaltarla.';
+        mostrarEstadoLector('Selecciona una parte del texto para resaltarla.');
         return;
     }
 
@@ -287,28 +310,27 @@ botonResaltar.addEventListener('click', () => {
     try {
         rango.surroundContents(resaltado);
     } catch {
-        estadoLector.textContent = 'Selecciona texto dentro de un mismo párrafo.';
+        mostrarEstadoLector('Selecciona texto dentro de un mismo párrafo.');
         return;
     }
 
-    const clave = `resaltadosLector:${referenciaActualLector}`;
-    const guardados = JSON.parse(localStorage.getItem(clave) || '[]');
+    const guardados = Almacen.leerResaltados(referenciaActualLector);
     if (!guardados.includes(texto)) {
         guardados.push(texto);
-        localStorage.setItem(clave, JSON.stringify(guardados));
+        if (!Almacen.guardarResaltados(referenciaActualLector, guardados)) {
+            resaltado.replaceWith(...resaltado.childNodes);
+            contenidoLector.normalize();
+            seleccion.removeAllRanges();
+            avisarFalloDeGuardado('el resaltado');
+            return;
+        }
     }
     seleccion.removeAllRanges();
-    estadoLector.textContent = 'Texto resaltado.';
+    mostrarEstadoLector('Texto resaltado.');
 });
 
 function aplicarResaltadosGuardados() {
-    const clave = `resaltadosLector:${referenciaActualLector}`;
-    let guardados;
-    try {
-        guardados = JSON.parse(localStorage.getItem(clave) || '[]');
-    } catch {
-        guardados = [];
-    }
+    const guardados = Almacen.leerResaltados(referenciaActualLector);
 
     guardados.forEach(texto => {
         const recorrido = document.createTreeWalker(contenidoLector, NodeFilter.SHOW_TEXT);
@@ -328,12 +350,7 @@ function aplicarResaltadosGuardados() {
 }
 
 function actualizarNotas() {
-    let notas;
-    try {
-        notas = JSON.parse(localStorage.getItem(`notasLector:${referenciaActualLector}`) || '[]');
-    } catch {
-        notas = [];
-    }
+    const notas = Almacen.leerNotas(referenciaActualLector);
 
     listaNotas.innerHTML = notas.map((nota, indice) => `
         <div class="nota-guardada">
@@ -350,27 +367,31 @@ function actualizarNotas() {
 document.getElementById('guardarNota').addEventListener('click', () => {
     const texto = nuevaNota.value.trim();
     if (!texto) return;
-    const clave = `notasLector:${referenciaActualLector}`;
-    const notas = JSON.parse(localStorage.getItem(clave) || '[]');
+    const notas = Almacen.leerNotas(referenciaActualLector);
     notas.push(texto);
-    localStorage.setItem(clave, JSON.stringify(notas));
+    if (!Almacen.guardarNotas(referenciaActualLector, notas)) {
+        avisarFalloDeGuardado('la nota');
+        return;
+    }
     nuevaNota.value = '';
     actualizarNotas();
-    estadoLector.textContent = 'Nota guardada en este dispositivo.';
+    mostrarEstadoLector('Nota guardada en este dispositivo.');
 });
 
 listaNotas.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-eliminar-nota]');
     if (!boton) return;
-    const clave = `notasLector:${referenciaActualLector}`;
-    const notas = JSON.parse(localStorage.getItem(clave) || '[]');
+    const notas = Almacen.leerNotas(referenciaActualLector);
     notas.splice(Number(boton.dataset.eliminarNota), 1);
-    localStorage.setItem(clave, JSON.stringify(notas));
+    if (!Almacen.guardarNotas(referenciaActualLector, notas)) {
+        avisarFalloDeGuardado('el cambio en las notas');
+        return;
+    }
     actualizarNotas();
 });
 
 aplicarEscalaLector();
-const temaOscuroGuardado = localStorage.getItem(CLAVE_TEMA_LECTOR) === 'true';
+const temaOscuroGuardado = Almacen.leerPreferencia(CLAVE_TEMA_LECTOR) === 'true';
 lectorEspiritu.classList.toggle('lectura-oscura', temaOscuroGuardado);
 document.getElementById('alternarTemaLector').setAttribute('aria-pressed', String(temaOscuroGuardado));
 document.getElementById('alternarTemaLector').textContent = temaOscuroGuardado ? 'Modo claro' : 'Modo oscuro';
@@ -386,13 +407,17 @@ window.addEventListener('hashchange', renderizarRuta);
 contenedorLecturas.addEventListener('change', evento => {
     if (!evento.target.matches('input[type="checkbox"][data-dia]')) return;
 
-    const dia = evento.target.dataset.dia;
-    const progreso = leerProgreso();
-    progreso[dia] = evento.target.checked;
-    guardarProgreso(progreso);
+    const casilla = evento.target;
+    const dia = casilla.dataset.dia;
+    if (!Almacen.marcarDia(planActual.id, dia, casilla.checked)) {
+        casilla.checked = !casilla.checked;
+        avisarFalloDeGuardado('tu progreso');
+        return;
+    }
 
+    ocultarAvisoAlmacen();
     const fila = document.getElementById(`fila-${dia}`);
-    fila.classList.toggle('completado', evento.target.checked);
+    fila.classList.toggle('completado', casilla.checked);
     actualizarProgreso();
 });
 
@@ -462,11 +487,14 @@ selectorTamano.addEventListener('change', evento => {
         document.body.classList.add(`texto-${evento.target.value}`);
     }
 
-    localStorage.setItem(CLAVE_TAMANO, evento.target.value);
+    if (!Almacen.guardarPreferencia(CLAVE_TAMANO, evento.target.value)) {
+        avisarFalloDeGuardado('el tamaño de letra');
+    }
 });
 
 function cargarConfiguracionInicial() {
-    const tamanoGuardado = localStorage.getItem(CLAVE_TAMANO) || 'normal';
+    const leido = Almacen.leerPreferencia(CLAVE_TAMANO);
+    const tamanoGuardado = TAMANOS_VALIDOS.includes(leido) ? leido : 'normal';
     selectorTamano.value = tamanoGuardado;
     if (tamanoGuardado !== 'normal') {
         document.body.classList.add(`texto-${tamanoGuardado}`);
