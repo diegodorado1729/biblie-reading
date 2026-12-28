@@ -14,7 +14,7 @@
 <body>
     <header class="barra" id="barra">
         <div class="contenedor barra__fila">
-            <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volver a todos los planes">← Planes</button>
+            <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volvé a todos los planes">← Planes</button>
             <p id="marca" class="barra__marca">Año Bíblico</p>
             <div class="configuracion">
                 <button id="btnConfig" class="boton" type="button" aria-expanded="false" aria-controls="menuConfig">Ajustes</button>
@@ -53,7 +53,7 @@
             <div class="contenedor">
                 <div class="encabezado-selector">
                     <h1 id="tituloSelector" tabindex="-1">Planes de Encuentro</h1>
-                    <p class="bajada">Elige un plan para continuar con tu lectura.</p>
+                    <p class="bajada">Elegí un plan para continuar con tu lectura.</p>
                 </div>
                 <ol id="listaPlanes" class="lista-planes"></ol>
             </div>
@@ -77,9 +77,11 @@
                     <h2 id="tituloSemana" class="visually-hidden">Lecturas de la semana</h2>
                     <nav class="navegacion-semana" aria-label="Navegación por semanas">
                         <button id="btnAnterior" class="boton boton--icono" type="button" aria-label="Semana anterior">←</button>
-                        <label for="selectorSemana">Semana</label>
-                        <select id="selectorSemana"></select>
-                        <span id="totalSemanas" class="num" aria-hidden="true"></span>
+                        <div class="navegacion-semana__centro">
+                            <label for="selectorSemana">Semana</label>
+                            <select id="selectorSemana"></select>
+                            <span id="totalSemanas" class="num" aria-hidden="true"></span>
+                        </div>
                         <button id="btnSiguiente" class="boton boton--icono" type="button" aria-label="Semana siguiente">→</button>
                         <span id="indicadorSemana" class="visually-hidden" aria-live="polite"></span>
                     </nav>
@@ -102,27 +104,30 @@
                 <h2 id="tituloLector">Lectura</h2>
                 <p id="referenciaLector" class="referencia-lector"></p>
             </div>
-            <button id="cerrarLector" class="cerrar-lector" type="button" aria-label="Cerrar lector">×</button>
+            <button id="cerrarLector" class="cerrar-lector" type="button" aria-label="Cerrá el lector">×</button>
         </div>
-        <div class="herramientas-lector" role="toolbar" aria-label="Herramientas de lectura">
+        <div class="herramientas-lector" role="toolbar" aria-label="Herramientas de lectura" hidden>
             <div class="control-tamano-lector" aria-label="Tamaño del texto">
-                <button id="reducirTexto" type="button" aria-label="Reducir tamaño del texto">A−</button>
+                <button id="reducirTexto" type="button" aria-label="Reducí el tamaño del texto">A−</button>
                 <span id="escalaTexto" aria-live="polite">100%</span>
-                <button id="aumentarTexto" type="button" aria-label="Aumentar tamaño del texto">A+</button>
+                <button id="aumentarTexto" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
             </div>
             <button id="resaltarTexto" type="button">Resaltar selección</button>
-            <button id="alternarNotas" type="button" aria-expanded="false">Notas</button>
-            <span id="estadoLector" class="estado-lector" role="status" aria-live="polite"></span>
         </div>
-        <section id="panelNotas" class="panel-notas" hidden>
-            <label for="nuevaNota">Nota para esta referencia</label>
-            <div class="editor-nota">
-                <textarea id="nuevaNota" rows="3" placeholder="Escribe una reflexión o apunte personal..."></textarea>
-                <button id="guardarNota" type="button">Guardar nota</button>
-            </div>
-        </section>
-        <article id="contenidoLector" class="contenido-lector"></article>
-        <section id="listaNotas" class="lista-notas" aria-live="polite"></section>
+        <div class="cuerpo-lector">
+            <article id="contenidoLector" class="contenido-lector">
+                <p class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá.</p>
+            </article>
+            <section id="panelNotas" class="panel-notas">
+                <label for="nuevaNota">Nota para esta referencia</label>
+                <div class="editor-nota">
+                    <textarea id="nuevaNota" rows="3" placeholder="Escribí una reflexión o un apunte personal…"></textarea>
+                    <button id="guardarNota" type="button">Guardar nota</button>
+                </div>
+                <p id="estadoLector" class="estado-lector" role="status" aria-live="polite"></p>
+                <div id="listaNotas" class="lista-notas" aria-live="polite"></div>
+            </section>
+        </div>
     </dialog>
 
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>

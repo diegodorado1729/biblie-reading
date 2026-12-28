@@ -131,6 +131,33 @@ const Almacen = (function () {
         return escribirJSON(`resaltadosLector:${ref}`, lista, 'listaTextos');
     }
 
+    function claveBorrador(ref) {
+        return `borradorNota:${ref}`;
+    }
+
+    function leerBorrador(ref) {
+        const texto = leerTexto(claveBorrador(ref));
+        return typeof texto === 'string' ? texto : '';
+    }
+
+    function guardarBorrador(ref, texto) {
+        ultimoError = null;
+        if (texto) return escribirTexto(claveBorrador(ref), texto);
+
+        const area = almacenamiento();
+        if (!area) {
+            ultimoError = 'bloqueado';
+            return false;
+        }
+        try {
+            area.removeItem(claveBorrador(ref));
+            return true;
+        } catch (error) {
+            ultimoError = clasificarError(error);
+            return false;
+        }
+    }
+
     function leerPreferencia(clave) {
         return leerTexto(clave);
     }
@@ -149,6 +176,9 @@ const Almacen = (function () {
         guardarNotas,
         leerResaltados,
         guardarResaltados,
+        claveBorrador,
+        leerBorrador,
+        guardarBorrador,
         leerPreferencia,
         guardarPreferencia,
         ultimoError: () => ultimoError

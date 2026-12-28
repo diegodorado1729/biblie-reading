@@ -96,9 +96,32 @@ Pantallas:
 
 Listo cuando: capturas en 390, 768 y 1280px, claro y oscuro, sin desborde horizontal, también con letra "Enorme".
 
-## Fase 4 — Lector preparado para los libros
-Formato por libro, `libros/<planId>.js`, cargado inyectando un `<script>` solo al abrir una lectura (funciona también con `file://`):
+## Fase 4 — Lector sin libro
+Alcance reducido: mientras no haya libros, el lector sirve para guardar notas. La preparación para los textos (formato `libros/<planId>.js`, `referencias.js`, lector con libro, resaltados por posición, libro de muestra) pasó a "Después de v0 > Libros".
 
+1. Sin libro: título, referencia, "El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá" y las notas visibles directamente.
+2. Sin texto de muestra. Resaltado y tamaño de texto ocultos, sin borrar los datos guardados.
+3. El borrador de cada referencia se conserva al cerrar y reabrir el lector, y tras una recarga (vía `almacen.js`), hasta guardarlo.
+4. Pantalla completa hasta 640px. Atrás cierra el lector sin salir del plan.
+5. "← Planes" y las casillas alineados con el margen, sin reducir su área táctil.
+6. Con letra Enorme a 320 y 390px, la navegación de semana no deja una flecha suelta.
+7. La etiqueta de cada referencia en Próxima lectura también en escritorio.
+8. Voseo en todos los textos visibles y en los `aria-label`.
+
+Listo cuando: el lector abre sin texto inventado, el borrador sobrevive a cerrar y a recargar, y Atrás cierra el lector sin salir del plan.
+
+## Fase 5 — Cierre y publicación
+1. Recorrido completo en 390px: elegir plan → marcar día → nota → recargar → Atrás.
+2. Aviso en ajustes: "Tu progreso y tus notas se guardan solo en este navegador. Si borrás sus datos, se pierden."
+3. Workflow de GitHub Pages (`.github/workflows/deploy.yml`) que usa `scripts/armar-sitio.sh` para armar una carpeta con solo `index.html`, los `.css` y `.js` de la app, `planes/` y `fonts/`: sin `PLAN.md`, `_archivo/` ni `libros/`. Probar esa carpeta servida por HTTP bajo `/biblie-reading/` con las tres baterías.
+4. Publicar en GitHub Pages, como el recetario, con un repositorio propio. PEDIR CONFIRMACIÓN antes de crear el repositorio y de hacer push.
+
+Si falta tiempo, recortar el tema oscuro global. Las fases 0, 1 y 2 no se recortan.
+## Después de v0
+**Libros.** Con licencia escrita que cubra publicación web: PDF → texto por página → `libros/<planId>.js` → script que compruebe que las lecturas son contiguas y que cada página y párrafo citado existe. Ahí se corrigen los días 54, 55 y 78.
+
+Pasos pendientes del lector con libro (antes en la Fase 4):
+- Formato por libro, `libros/<planId>.js`, cargado inyectando un `<script>` solo al abrir una lectura (funciona también con `file://`):
 ```js
 window.LIBROS = window.LIBROS || {};
 window.LIBROS['patriarcas-profetas'] = {
@@ -106,26 +129,12 @@ window.LIBROS['patriarcas-profetas'] = {
   paginas: { '18': ['párrafo a', 'párrafo b'], '19': ['párrafo a'] }
 };
 ```
-
-1. `referencias.js`: convierte `PP 18b-23` en un rango de página y párrafo. Hipótesis: la letra es el párrafo dentro de la página (`a` = primero), a confirmar con el PDF. Casos: `PP 9-10`, `PP 11-18a`, `PP 18b-23`, `PR 25a-25b`, `PR 27-27b`, `PR 510f-514f`.
-2. Las 294 referencias no vacías de ambos planes deben parsear; una referencia inválida muestra un mensaje, nunca una excepción.
-3. Sin libro cargado: título, referencia, notas y "El texto de este libro todavía no está disponible". Eliminar los párrafos de muestra. Ocultar resaltado y tamaño de texto.
-4. Con libro: texto por párrafos, número de página al margen, y lectura anterior/siguiente. Pantalla completa en móvil.
-5. Resaltados: hoy se guardan como texto suelto y se reaplican en la primera coincidencia, así que una palabra repetida marca el lugar equivocado. Guardar `{ pagina, parrafo, inicio, fin }` en `resaltados:v2:<planId>`.
-6. Probar con un libro de muestra propio, con texto inventado y rotulado, en `_archivo/` (ignorado por git).
-
-Listo cuando: agregar un libro consista solo en sumar su archivo a `libros/`.
-
-## Fase 5 — Cierre y publicación
-1. Recorrido completo en 390px: elegir plan → marcar día → nota → recargar → Atrás.
-2. Aviso en ajustes: "Tu progreso se guarda solo en este dispositivo".
-3. Publicar en GitHub Pages, como el recetario, con un repositorio propio. Sin build: el workflow sube solo `index.html`, los `.css` y `.js` de la app, `planes/`, `libros/` si existe y `fonts/`. PEDIR CONFIRMACIÓN antes de crear el repositorio y de hacer push.
-
-Si falta tiempo, recortar en este orden: tema oscuro global, pasos 4 y 5 de la Fase 4. Las fases 0, 1 y 2 no se recortan.
-
-## Después de v0
-**Libros.** Con licencia escrita que cubra publicación web: PDF → texto por página → `libros/<planId>.js` → script que compruebe que las lecturas son contiguas y que cada página y párrafo citado existe. Ahí se corrigen los días 54, 55 y 78.
-
+- `referencias.js`: convierte `PP 18b-23` en un rango de página y párrafo. Hipótesis: la letra es el párrafo dentro de la página (`a` = primero). Casos: `PP 9-10`, `PP 11-18a`, `PP 18b-23`, `PR 25a-25b`, `PR 27-27b`, `PR 510f-514f`. Definir con el PDF si la letra cuenta el párrafo que continúa de la página anterior.
+- Las 294 referencias no vacías de ambos planes deben parsear; una referencia inválida muestra un mensaje, nunca una excepción.
+- Con libro: texto por párrafos, número de página al margen, y lectura anterior/siguiente; mostrar de nuevo el resaltado y el tamaño de texto (hoy ocultos). Pantalla completa en móvil ya está resuelta.
+- Resaltados: hoy se guardan como texto suelto en `resaltadosLector:<ref>` y se reaplicarían en la primera coincidencia, así que una palabra repetida marca el lugar equivocado. Guardar `{ pagina, parrafo, inicio, fin }` en `resaltados:v2:<planId>` y conservar los datos viejos.
+- Probar con un libro de muestra propio, con texto inventado y rotulado, en `_archivo/` (ignorado por git).
+- Listo cuando: agregar un libro consista solo en sumar su archivo a `libros/`.
 **Login (Supabase).**
 - Tablas `progreso` y `notas` con `user_id` y Row Level Security: cada usuario lee y escribe solo lo suyo. Sin RLS, la clave pública del navegador expone los datos de todos.
 - Primer ingreso: fusionar lo local con lo remoto; gana el cambio más reciente por día.

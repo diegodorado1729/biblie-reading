@@ -8,6 +8,8 @@ let referenciaActualLector = '';
 let rutaInicial = true;
 let ultimoPlanId = null;
 let notasMostradas = [];
+let fallaBorrador = false;
+let cerrandoPorAtras = false;
 let temporizadorAviso = null;
 
 const marca = document.getElementById('marca');
@@ -45,7 +47,7 @@ const tituloLector = document.getElementById('tituloLector');
 const referenciaLector = document.getElementById('referenciaLector');
 const contenidoLector = document.getElementById('contenidoLector');
 const escalaTexto = document.getElementById('escalaTexto');
-const panelNotas = document.getElementById('panelNotas');
+const cuerpoLector = document.querySelector('.cuerpo-lector');
 const nuevaNota = document.getElementById('nuevaNota');
 const listaNotas = document.getElementById('listaNotas');
 const estadoLector = document.getElementById('estadoLector');
@@ -101,10 +103,10 @@ function crearEnlaceReferencia(referencia, tipo, titulo = '') {
         const url = new URL('https://www.biblegateway.com/passage/');
         url.searchParams.set('search', texto);
         url.searchParams.set('version', 'RVR1960');
-        return `<a class="referencia-enlace" href="${escaparHtml(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
+        return `<a class="referencia-enlace" href="${escaparHtml(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrí ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
     }
 
-    return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-titulo="${escaparHtml(titulo)}" aria-label="Leer ${escaparHtml(texto)} de Elena de White">${escaparHtml(texto)}</button>`;
+    return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-titulo="${escaparHtml(titulo)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
 }
 
 function planDisponible(plan) {
@@ -455,23 +457,47 @@ pantallaApp.addEventListener('click', evento => {
     referenciaLector.textContent = botonLectura.dataset.referencia;
     referenciaActualLector = botonLectura.dataset.referencia;
     mostrarEstadoLector('');
-    contenidoLector.innerHTML = `
-        <p class="aviso-contenido-provisional">Texto de muestra: este contenido es provisional y no corresponde a una traducción de Elena de White.</p>
-        <p>Este espacio está preparado para mostrar aquí la lectura completa asociada con la referencia seleccionada. Cuando se incorpore la traducción autorizada, el texto podrá presentarse con sus párrafos y formato de lectura.</p>
-        <p>La referencia seleccionada es <strong>${escaparHtml(botonLectura.dataset.referencia)}</strong>. La lectura se abrirá en esta ventana para que puedas consultarla sin salir del plan diario.</p>
-    `;
-    aplicarResaltadosGuardados();
     actualizarNotas();
-    nuevaNota.value = '';
-    panelNotas.hidden = true;
-    document.getElementById('alternarNotas').setAttribute('aria-expanded', 'false');
+    nuevaNota.value = Almacen.leerBorrador(referenciaActualLector);
+    fallaBorrador = false;
     lectorEspiritu.showModal();
+    history.pushState({ interno: true, lector: true }, '');
+    cuerpoLector.scrollTop = 0;
+});
+
+nuevaNota.addEventListener('input', () => {
+    const guardado = Almacen.guardarBorrador(referenciaActualLector, nuevaNota.value);
+    if (guardado) {
+        fallaBorrador = false;
+    } else if (!fallaBorrador) {
+        fallaBorrador = true;
+        avisarFalloDeGuardado('el borrador');
+    }
 });
 
 cerrarLector.addEventListener('click', () => lectorEspiritu.close());
 lectorEspiritu.addEventListener('click', evento => {
     if (evento.target === lectorEspiritu) lectorEspiritu.close();
 });
+
+lectorEspiritu.addEventListener('close', () => {
+    if (cerrandoPorAtras) {
+        cerrandoPorAtras = false;
+        return;
+    }
+    if (history.state && history.state.lector) history.back();
+});
+
+window.addEventListener('popstate', () => {
+    if (lectorEspiritu.open) {
+        cerrandoPorAtras = true;
+        lectorEspiritu.close();
+        return;
+    }
+    if (history.state && history.state.lector) history.back();
+});
+
+if (history.state && history.state.lector) history.back();
 
 function obtenerEscalaLector() {
     return Math.min(180, Math.max(80, Number(Almacen.leerPreferencia(CLAVE_ESCALA_LECTOR)) || 100));
@@ -493,19 +519,13 @@ function cambiarEscalaLector(cambio) {
 document.getElementById('reducirTexto').addEventListener('click', () => cambiarEscalaLector(-10));
 document.getElementById('aumentarTexto').addEventListener('click', () => cambiarEscalaLector(10));
 
-document.getElementById('alternarNotas').addEventListener('click', evento => {
-    panelNotas.hidden = !panelNotas.hidden;
-    evento.currentTarget.setAttribute('aria-expanded', String(!panelNotas.hidden));
-    if (!panelNotas.hidden) nuevaNota.focus();
-});
-
 const botonResaltar = document.getElementById('resaltarTexto');
 botonResaltar.addEventListener('mousedown', evento => evento.preventDefault());
 botonResaltar.addEventListener('click', () => {
     const seleccion = window.getSelection();
     const texto = seleccion?.toString().trim();
     if (!texto || !contenidoLector.contains(seleccion.anchorNode) || !contenidoLector.contains(seleccion.focusNode)) {
-        mostrarEstadoLector('Selecciona una parte del texto para resaltarla.');
+        mostrarEstadoLector('Seleccioná una parte del texto para resaltarla.');
         return;
     }
 
@@ -515,7 +535,7 @@ botonResaltar.addEventListener('click', () => {
     try {
         rango.surroundContents(resaltado);
     } catch {
-        mostrarEstadoLector('Selecciona texto dentro de un mismo párrafo.');
+        mostrarEstadoLector('Seleccioná texto dentro de un mismo párrafo.');
         return;
     }
 
@@ -561,7 +581,7 @@ function actualizarNotas() {
     listaNotas.innerHTML = notas.map((nota, indice) => `
         <div class="nota-guardada">
             <p></p>
-            <button type="button" data-eliminar-nota="${indice}" aria-label="Eliminar nota">Eliminar</button>
+            <button type="button" data-eliminar-nota="${indice}" aria-label="Eliminá esta nota">Eliminar</button>
         </div>
     `).join('');
     listaNotas.querySelectorAll('.nota-guardada p').forEach((parrafo, indice) => {
@@ -580,6 +600,7 @@ document.getElementById('guardarNota').addEventListener('click', () => {
         return;
     }
     nuevaNota.value = '';
+    Almacen.guardarBorrador(referenciaActualLector, '');
     actualizarNotas();
     mostrarEstadoLector('Nota guardada en este dispositivo.');
 });
