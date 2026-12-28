@@ -111,6 +111,24 @@ const Almacen = (function () {
         return true;
     }
 
+    function ultimoCambio(planId) {
+        const cambios = leerJSON(`cambiosProgreso:${planId}`, 'objeto');
+        return Object.values(cambios).reduce((mayor, cambio) =>
+            esObjeto(cambio) && Number.isFinite(cambio.ts) ? Math.max(mayor, cambio.ts) : mayor, 0);
+    }
+
+    const CLAVE_ULTIMO_PLAN = 'ultimoPlanEncuentro';
+
+    function leerUltimoPlan() {
+        const texto = leerTexto(CLAVE_ULTIMO_PLAN);
+        return typeof texto === 'string' && texto ? texto : null;
+    }
+
+    function guardarUltimoPlan(planId) {
+        ultimoError = null;
+        return escribirTexto(CLAVE_ULTIMO_PLAN, String(planId));
+    }
+
     function claveNotas(ref) {
         return `notasLector:${ref}`;
     }
@@ -168,7 +186,11 @@ const Almacen = (function () {
     }
 
     return {
+        CLAVE_ULTIMO_PLAN,
         claveProgreso,
+        ultimoCambio,
+        leerUltimoPlan,
+        guardarUltimoPlan,
         claveNotas,
         leerProgreso,
         marcarDia,

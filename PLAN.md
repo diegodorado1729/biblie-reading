@@ -118,6 +118,22 @@ Listo cuando: el lector abre sin texto inventado, el borrador sobrevive a cerrar
 
 Si falta tiempo, recortar el tema oscuro global. Las fases 0, 1 y 2 no se recortan.
 
+## Fase 6 — Portada general
+Rutas:
+- Sin hash: portada. `#encuentro`: selector de planes. `#plan/<id>`: sin cambios.
+- Un hash inválido o un plan no disponible vuelve a la portada.
+- "← Planes" lleva a `#encuentro` y "← Inicio" a la portada, también al entrar con enlace directo. Atrás no reabre la pantalla que esos botones acaban de dejar: con la pantalla de destino en el historial se usa Atrás; si no (enlace directo), se reemplaza la entrada actual.
+
+Portada:
+1. Las secciones salen de `secciones.js`, en este orden: Plan Encuentro, Escuela Sabática, Biblia, Libros de Elena de White. Cada una lleva título, una línea descriptiva y `disponible`. Solo Plan Encuentro está disponible; las otras dicen "En preparación" y no se abren.
+2. Mismo lenguaje de filas que el selector: sin tarjetas, íconos ni imágenes.
+3. "Continuar tu lectura", arriba: el último plan abierto (clave `ultimoPlanEncuentro`, vía `almacen.js`), con su próximo día, título y progreso, hacia `#plan/<id>`. Sin último plan guardado, el plan con progreso (el de cambio más reciente); sin ninguno, el bloque no aparece. Si el plan está terminado, dice que se completó en lugar de un próximo día.
+4. La portada se actualiza al volver y con el evento `storage`.
+
+Se conservan las claves de `localStorage`, el foco entre pantallas, el voseo y el título visible "Año Bíblico".
+
+Listo cuando: rutas, Atrás/Adelante y enlace directo se comportan como arriba, los cuatro casos de "Continuar tu lectura" funcionan, y no hay desborde a 320, 390, 768 y 1280px en ambos temas, con letra Normal y Enorme.
+
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
 - Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.

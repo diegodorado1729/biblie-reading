@@ -7,12 +7,20 @@ let ultimaMarca = null;
 let referenciaActualLector = '';
 let rutaInicial = true;
 let ultimoPlanId = null;
+let pantallaPrevia = null;
+let pantallaActual = null;
 let notasMostradas = [];
 let fallaBorrador = false;
 let cerrandoPorAtras = false;
 let temporizadorAviso = null;
 
 const marca = document.getElementById('marca');
+const pantallaInicio = document.getElementById('pantallaInicio');
+const tituloInicio = document.getElementById('tituloInicio');
+const listaSecciones = document.getElementById('listaSecciones');
+const continuarLectura = document.getElementById('continuarLectura');
+const continuarContenido = document.getElementById('continuarContenido');
+const btnVolverInicio = document.getElementById('btnVolverInicio');
 const selectorPlanes = document.getElementById('selectorPlanes');
 const tituloSelector = document.getElementById('tituloSelector');
 const listaPlanes = document.getElementById('listaPlanes');
@@ -127,25 +135,45 @@ function ultimoDiaDe(datos) {
     return datos.reduce((mayor, lectura) => Math.max(mayor, Number(lectura.dia)), 0);
 }
 
+function hechosDelPlan(plan) {
+    const progreso = Almacen.leerProgreso(plan.id);
+    return window.PLANES_DATOS[plan.id].filter(lectura => progreso[lectura.dia] === true).length;
+}
+
+function estadoDelPlan(plan, hechos) {
+    const datos = window.PLANES_DATOS[plan.id];
+    if (plan.parcial) return `Disponible hasta el día ${ultimoDiaDe(datos)}`;
+    return hechos === datos.length ? 'Completado' : 'Disponible';
+}
+
+// Vuelve a dibujar una lista sin quitarle el foco al botón que lo tenía.
+function redibujarConFoco(contenedor, dibujar) {
+    const activo = document.activeElement;
+    const foco = contenedor.contains(activo) && activo.dataset ? activo.dataset.foco : null;
+    dibujar();
+    const nuevo = foco && contenedor.querySelector(`[data-foco="${CSS.escape(foco)}"]`);
+    if (nuevo && !nuevo.disabled) nuevo.focus();
+}
+
 function renderizarPlanes() {
+    redibujarConFoco(listaPlanes, dibujarPlanes);
+}
+
+function dibujarPlanes() {
     listaPlanes.innerHTML = PLANES_ENCUENTRO.map(plan => {
         const disponible = planDisponible(plan);
         let meta = '<span class="estado-franja-plan">En preparación</span>';
 
         if (disponible) {
-            const datos = window.PLANES_DATOS[plan.id];
-            const progreso = Almacen.leerProgreso(plan.id);
-            const hechos = datos.filter(lectura => progreso[lectura.dia] === true).length;
-            let estado = 'Disponible';
-            if (plan.parcial) estado = `Disponible hasta el día ${ultimoDiaDe(datos)}`;
-            else if (hechos === datos.length) estado = 'Completado';
-            meta = `<span class="progreso-franja num">${hechos} / ${datos.length}</span><span class="estado-franja-plan">${estado}</span>`;
+            const hechos = hechosDelPlan(plan);
+            const total = window.PLANES_DATOS[plan.id].length;
+            meta = `<span class="progreso-franja num">${hechos} / ${total}</span><span class="estado-franja-plan">${estadoDelPlan(plan, hechos)}</span>`;
         }
 
         return `
             <li>
                 <button class="franja-plan${disponible ? '' : ' plan-en-preparacion'}"
-                        type="button" data-plan="${plan.id}" ${disponible ? '' : 'disabled'}>
+                        type="button" data-plan="${plan.id}" data-foco="plan:${plan.id}" ${disponible ? '' : 'disabled'}>
                     <span class="nombre-franja-plan">${escaparHtml(plan.titulo)}</span>
                     <span class="meta-franja-plan">${meta}</span>
                 </button>
@@ -166,19 +194,99 @@ function moverFocoTrasNavegar(destino) {
     if (!visible) destino.focus();
 }
 
+function planParaContinuar() {
+    const disponibles = PLANES_ENCUENTRO.filter(planDisponible);
+    const guardado = Almacen.leerUltimoPlan();
+    const ultimo = disponibles.find(plan => plan.id === guardado);
+    if (ultimo) return ultimo;
+    return disponibles
+        .filter(plan => hechosDelPlan(plan) > 0)
+        .reduce((mejor, plan) => (!mejor || Almacen.ultimoCambio(plan.id) > Almacen.ultimoCambio(mejor.id) ? plan : mejor), null);
+}
+
+function filaDeContinuar(plan) {
+    const datos = window.PLANES_DATOS[plan.id];
+    const hechos = hechosDelPlan(plan);
+    const progreso = Almacen.leerProgreso(plan.id);
+    const proxima = datos.find(lectura => progreso[lectura.dia] !== true);
+    let detalle;
+    let estado = '';
+    if (proxima) {
+        detalle = `<span class="detalle-dia num">Día ${escaparHtml(proxima.dia)}</span>${proxima.titulo ? `<span class="detalle-titulo">${escaparHtml(proxima.titulo)}</span>` : ''}`;
+    } else {
+        detalle = `<span class="detalle-titulo">${plan.parcial ? `Completaste las lecturas disponibles (hasta el día ${ultimoDiaDe(datos)})` : 'Completaste el plan'}</span>`;
+        estado = `<span class="estado-franja-plan">${plan.parcial ? 'Completado hasta el día ' + ultimoDiaDe(datos) : 'Completado'}</span>`;
+    }
+    return `
+        <li>
+            <button class="franja-plan" type="button" data-continuar="${plan.id}" data-foco="continuar">
+                <span class="texto-franja-plan">
+                    <span class="nombre-franja-plan">${escaparHtml(plan.titulo)}</span>
+                    <span class="detalle-franja-plan">${detalle}</span>
+                </span>
+                <span class="meta-franja-plan"><span class="progreso-franja num">${hechos} / ${datos.length}</span>${estado}</span>
+            </button>
+        </li>
+    `;
+}
+
+function renderizarInicio() {
+    redibujarConFoco(pantallaInicio, () => {
+        const plan = planParaContinuar();
+        continuarLectura.hidden = !plan;
+        continuarContenido.innerHTML = plan ? filaDeContinuar(plan) : '';
+        listaSecciones.innerHTML = SECCIONES.map(seccion => `
+            <li>
+                <button class="franja-plan${seccion.disponible ? '' : ' plan-en-preparacion'}" type="button" data-seccion="${seccion.id}" data-foco="seccion:${seccion.id}" ${seccion.disponible ? '' : 'disabled'}>
+                    <span class="texto-franja-plan">
+                        <span class="nombre-franja-plan">${escaparHtml(seccion.titulo)}</span>
+                        <span class="detalle-franja-plan">${escaparHtml(seccion.descripcion)}</span>
+                    </span>
+                    <span class="meta-franja-plan"><span class="estado-franja-plan">${seccion.disponible ? 'Disponible' : 'En preparación'}</span></span>
+                </button>
+            </li>
+        `).join('');
+    });
+}
+
+function mostrarPantalla(nombre) {
+    pantallaPrevia = pantallaActual;
+    pantallaActual = nombre;
+    pantallaInicio.classList.toggle('oculto', nombre !== 'inicio');
+    selectorPlanes.classList.toggle('oculto', nombre !== 'encuentro');
+    pantallaApp.classList.toggle('oculto', nombre !== 'plan');
+    cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
+    marca.classList.toggle('oculto', nombre === 'plan');
+    btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
+    btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro');
+}
+
+function salirDelPlan() {
+    planActual = null;
+    planAnual = [];
+    semanaActual = 0;
+    ocultarDeshacer();
+}
+
+function mostrarInicio() {
+    mostrarPantalla('inicio');
+    salirDelPlan();
+    renderizarInicio();
+    const destino = pantallaPrevia === 'encuentro' ? listaSecciones.querySelector('button[data-seccion="encuentro"]')
+        : pantallaPrevia === 'plan' ? continuarContenido.querySelector('button') : null;
+    moverFocoTrasNavegar(destino || tituloInicio);
+}
+
 function mostrarPlan(plan) {
     planActual = plan;
     ultimoPlanId = plan.id;
+    Almacen.guardarUltimoPlan(plan.id);
     planAnual = window.PLANES_DATOS[plan.id];
     semanaActual = 0;
     ocultarDeshacer();
     selectorSemana.innerHTML = '';
     tituloPlan.textContent = plan.titulo;
-    selectorPlanes.classList.add('oculto');
-    pantallaApp.classList.remove('oculto');
-    marca.classList.add('oculto');
-    btnVolverPlanes.classList.remove('oculto');
-    cabeceraPlan.classList.remove('oculto');
+    mostrarPantalla('plan');
     calcularSemanaInicial();
     cargarLecturas();
     actualizarProxima();
@@ -186,15 +294,8 @@ function mostrarPlan(plan) {
 }
 
 function mostrarSelector() {
-    pantallaApp.classList.add('oculto');
-    cabeceraPlan.classList.add('oculto');
-    btnVolverPlanes.classList.add('oculto');
-    marca.classList.remove('oculto');
-    selectorPlanes.classList.remove('oculto');
-    planActual = null;
-    planAnual = [];
-    semanaActual = 0;
-    ocultarDeshacer();
+    mostrarPantalla('encuentro');
+    salirDelPlan();
     renderizarPlanes();
     moverFocoTrasNavegar(
         listaPlanes.querySelector(`button[data-plan="${ultimoPlanId}"]`) || tituloSelector
@@ -215,34 +316,50 @@ function limpiarHash() {
     history.replaceState(history.state, '', location.pathname + location.search);
 }
 
+function resolverRuta() {
+    if (!location.hash) return { tipo: 'inicio' };
+    if (location.hash === '#encuentro') return { tipo: 'encuentro' };
+    const id = idDeRuta();
+    const plan = id === null ? null : PLANES_ENCUENTRO.find(item => item.id === id);
+    if (plan && planDisponible(plan)) return { tipo: 'plan', plan };
+    return { tipo: 'invalida' };
+}
+
 function renderizarRuta() {
     if (lectorEspiritu.open) lectorEspiritu.close();
 
-    const id = idDeRuta();
-    const plan = id === null ? null : PLANES_ENCUENTRO.find(item => item.id === id);
-
-    if (plan && planDisponible(plan)) {
-        if (!planActual || planActual.id !== plan.id) mostrarPlan(plan);
-        rutaInicial = false;
-        return;
+    let ruta = resolverRuta();
+    if (ruta.tipo === 'invalida') {
+        limpiarHash();
+        ruta = { tipo: 'inicio' };
     }
 
-    if (location.hash) limpiarHash();
-    mostrarSelector();
+    if (ruta.tipo === 'plan') {
+        if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
+    } else if (ruta.tipo === 'encuentro') {
+        mostrarSelector();
+    } else {
+        mostrarInicio();
+    }
     rutaInicial = false;
 }
 
-function irAlPlan(id) {
-    location.hash = `#plan/${encodeURIComponent(id)}`;
-    history.replaceState({ interno: true }, '');
+// Avanza a otra pantalla guardando de dónde viene, para que "volver" sepa si puede usar Atrás.
+function navegarA(hash) {
+    const origen = location.hash;
+    location.hash = hash;
+    history.replaceState({ interno: true, origen }, '');
 }
 
-function volverAlSelector() {
-    if (history.state && history.state.interno) {
+// Si la pantalla de destino es la entrada anterior del historial, retrocede.
+// Si no (enlace directo), la reemplaza: Atrás no reabre la pantalla que se deja.
+function volverA(destino) {
+    const estado = history.state;
+    if (estado && estado.interno && estado.origen === destino) {
         history.back();
         return;
     }
-    limpiarHash();
+    history.replaceState(estado, '', location.pathname + location.search + destino);
     renderizarRuta();
 }
 
@@ -753,12 +870,29 @@ listaNotas.addEventListener('click', evento => {
     actualizarNotas();
 });
 
+function irAlPlan(id) {
+    navegarA(`#plan/${encodeURIComponent(id)}`);
+}
+
 listaPlanes.addEventListener('click', evento => {
     const botonPlan = evento.target.closest('button[data-plan]');
     if (botonPlan && !botonPlan.disabled) irAlPlan(botonPlan.dataset.plan);
 });
 
-btnVolverPlanes.addEventListener('click', volverAlSelector);
+continuarContenido.addEventListener('click', evento => {
+    const boton = evento.target.closest('button[data-continuar]');
+    if (boton) irAlPlan(boton.dataset.continuar);
+});
+
+listaSecciones.addEventListener('click', evento => {
+    const boton = evento.target.closest('button[data-seccion]');
+    if (!boton || boton.disabled) return;
+    const seccion = SECCIONES.find(item => item.id === boton.dataset.seccion);
+    if (seccion && seccion.disponible && seccion.ruta) navegarA(seccion.ruta);
+});
+
+btnVolverPlanes.addEventListener('click', () => volverA('#encuentro'));
+btnVolverInicio.addEventListener('click', () => volverA(''));
 window.addEventListener('hashchange', renderizarRuta);
 
 function cargarConfiguracionInicial() {
@@ -818,15 +952,22 @@ window.addEventListener('storage', evento => {
     if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id))) {
         sincronizarProgresoVisible();
         actualizarProxima();
-    } else if (!planActual && (clave === null || /^progreso/.test(clave))) {
-        renderizarPlanes();
+    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
+        if (pantallaActual === 'inicio') renderizarInicio();
+        else renderizarPlanes();
     }
     if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
         actualizarNotas();
     }
 });
 
+// Al volver desde la caché del navegador, la portada y el selector se ponen al día.
+window.addEventListener('pageshow', evento => {
+    if (!evento.persisted || planActual) return;
+    if (pantallaActual === 'inicio') renderizarInicio();
+    else if (pantallaActual === 'encuentro') renderizarPlanes();
+});
+
 aplicarEscalaLector();
 cargarConfiguracionInicial();
-renderizarPlanes();
 renderizarRuta();

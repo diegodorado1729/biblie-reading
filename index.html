@@ -16,6 +16,7 @@
     <header class="barra" id="barra">
         <div class="contenedor barra__fila">
             <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volvé a todos los planes">← Planes</button>
+            <button id="btnVolverInicio" class="barra__volver oculto" type="button" aria-label="Volvé al inicio">← Inicio</button>
             <p id="marca" class="barra__marca">Año Bíblico</p>
             <div class="configuracion">
                 <button id="btnConfig" class="boton" type="button" aria-expanded="false" aria-controls="menuConfig">Ajustes</button>
@@ -51,7 +52,21 @@
     </header>
 
     <main id="contenido">
-        <section id="selectorPlanes" class="pantalla" aria-labelledby="tituloSelector">
+        <section id="pantallaInicio" class="pantalla" aria-labelledby="tituloInicio">
+            <div class="contenedor">
+                <h1 id="tituloInicio" class="visually-hidden" tabindex="-1">Inicio</h1>
+                <section id="continuarLectura" class="continuar" aria-labelledby="etiquetaContinuar" hidden>
+                    <h2 id="etiquetaContinuar" class="etiqueta">Continuar tu lectura</h2>
+                    <ul id="continuarContenido" class="lista-planes lista-planes--continuar"></ul>
+                </section>
+                <section aria-labelledby="tituloSecciones">
+                    <h2 id="tituloSecciones" class="visually-hidden">Secciones</h2>
+                    <ol id="listaSecciones" class="lista-planes"></ol>
+                </section>
+            </div>
+        </section>
+
+        <section id="selectorPlanes" class="pantalla oculto" aria-labelledby="tituloSelector">
             <div class="contenedor">
                 <div class="encabezado-selector">
                     <h1 id="tituloSelector" tabindex="-1">Planes de Encuentro</h1>
@@ -140,6 +155,7 @@
 
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>
 
+    <script src="secciones.js"></script>
     <script src="planes.js"></script>
     <script src="planes/patriarcas-profetas.js"></script>
     <script src="planes/profetas-reyes.js"></script>
