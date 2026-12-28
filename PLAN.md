@@ -7,7 +7,7 @@ Después de v0: textos de los libros (licencia solicitada, pendiente) y login co
 ## Reglas para Claude Code
 - Ejecutar una fase por vez; verificar sus criterios y hacer un commit antes de seguir.
 - La app debe seguir funcionando abierta con `file://`: solo `<script src>` clásicos, nada de `type="module"` externo ni `fetch` local.
-- No cambiar las claves existentes de `localStorage` (`progresoBiblico2026`, `progresoPlanEncuentro:*`, `notasLector:*`, `resaltadosLector:*`, `tamanoLetraPreferido`, `escalaTextoLector`): hay progreso guardado.
+- No cambiar las claves existentes de `localStorage` (`progresoBiblico2026`, `progresoPlanEncuentro:*`, `notasLector:*`, `resaltadosLector:*`, `tamanoLetraPreferido`, `escalaTextoLector`, `temaOscuroLector`): hay progreso guardado.
 - No abrir, imprimir ni commitear `contra-supabase.txt`.
 - No corregir datos de lecturas por inferencia: consultar.
 - No incorporar texto de Elena de White hasta que Diego confirme la licencia. Tampoco en el historial de git: el repositorio de GitHub Pages es público.
@@ -38,14 +38,18 @@ Datos, `planes/patriarcas-profetas.js`:
 - Día 12: `PP 71a - 77` → `PP 71a-77` (corregir).
 - Día 16: `91-94` → `PP 91-94` (corregir).
 - NO tocar todavía; se verifican contra el PDF: día 78 (`PP 264-278`, aunque el 77 termina en 273) y días 54-55 (`PP 234-236` y `PP 235-236` se solapan).
+- El plan está incompleto: sus 109 días terminan en "El pecado de Nadab y Abiú" (PP 377, capítulo 31 de 73). Falta cargar el resto; hasta entonces la interfaz debe decirlo (ver Fase 3).
 - 17 días sin título en este plan y 58 en Profetas y Reyes: ocultar el campo vacío, no inventarlo.
 
 Listo cuando: progreso, notas y tamaño de letra sobreviven a una recarga; Atrás vuelve al selector; consola sin errores.
 
 ## Fase 2 — Capa de almacenamiento
 Crear `almacen.js`, cargado antes de `app.js`, como único punto que toca `localStorage`:
-- `leerProgreso(planId)`, `marcarDia(planId, dia, hecho)`, `leerNotas(ref)`, `guardarNotas(ref, notas)`, `leerPreferencia(clave)`, `guardarPreferencia(clave, valor)`.
+- `leerProgreso(planId)`, `marcarDia(planId, dia, hecho)`, `leerNotas(ref)`, `guardarNotas(ref, notas)`, `leerResaltados(ref)`, `guardarResaltados(ref, lista)`, `leerPreferencia(clave)`, `guardarPreferencia(clave, valor)`.
 - Conserva claves y formatos actuales. Tolera JSON corrupto y almacenamiento bloqueado o lleno, y avisa si no pudo guardar.
+- Las funciones de guardado devuelven `true`/`false`. Si fallan, la interfaz revierte la casilla o conserva la nota escrita, y avisa.
+- Antes de sobrescribir un valor corrupto, copiarlo a `<clave>:corrupto`.
+- Las marcas previas no tienen fecha: no inventarla.
 - Además, guarda la fecha de cada cambio en `cambiosProgreso:<planId>` como `{ dia: { hecho, ts } }`. Sirve para fusionar dispositivos cuando exista el login.
 
 Listo cuando: `localStorage` solo aparece en `almacen.js` y el progreso previo se sigue leyendo.
@@ -82,7 +86,7 @@ Reglas visuales:
 - Cuerpo de 18px, controles táctiles de al menos 44px, foco visible, `prefers-reduced-motion`.
 
 Pantallas:
-1. **Selector:** índice en filas, como el recetario: título grande, progreso `n / total` a la derecha. No disponibles en `--color-muted` con "En preparación".
+1. **Selector:** índice en filas, como el recetario: título grande, progreso `n / total` a la derecha. No disponibles en `--color-muted` con "En preparación". Un plan con `parcial: true` en `planes.js` (hoy, Patriarcas y Profetas) muestra "Disponible hasta el día 109", y al completarlo no se anuncia como libro terminado.
 2. **Plan:** arriba, la próxima lectura pendiente destacada (día, título, referencias y botón "Marcar como leída"). Es el uso principal: abrir, leer, marcar. Cabecera compacta y sticky; eliminar el reloj.
 3. **Semana:** filas con día, lecturas y título. Hasta 640px se apilan, sin scroll horizontal (hoy la tabla mide 670px en una pantalla de 390px).
 4. **Completado:** casilla en acento y texto `--color-muted`. Sin tachado ni opacidad reducida, que dificultan releer.
