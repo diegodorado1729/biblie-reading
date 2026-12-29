@@ -2,8 +2,7 @@ const PLANES_ENCUENTRO = [
     {
         id: 'patriarcas-profetas',
         titulo: 'Patriarcas y Profetas',
-        disponible: true,
-        parcial: true
+        disponible: true
     },
     {
         id: 'profetas-reyes',

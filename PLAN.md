@@ -86,7 +86,7 @@ Reglas visuales:
 - Cuerpo de 18px, controles táctiles de al menos 44px, foco visible, `prefers-reduced-motion`.
 
 Pantallas:
-1. **Selector:** índice en filas, como el recetario: título grande, progreso `n / total` a la derecha. No disponibles en `--color-muted` con "En preparación". Un plan con `parcial: true` en `planes.js` (hoy, Patriarcas y Profetas) muestra "Disponible hasta el día 109", y al completarlo no se anuncia como libro terminado.
+1. **Selector:** índice en filas, como el recetario: título grande, progreso `n / total` a la derecha. No disponibles en `--color-muted` con "En preparación". Un plan con `parcial: true` en `planes.js` (hoy, ninguno) muestra "Disponible hasta el día N", y al completarlo no se anuncia como libro terminado.
 2. **Plan:** arriba, la próxima lectura pendiente destacada (día, título, referencias y botón "Marcar como leída"). Es el uso principal: abrir, leer, marcar. Cabecera compacta y sticky; eliminar el reloj.
 3. **Semana:** filas con día, lecturas y título. Hasta 640px se apilan, sin scroll horizontal (hoy la tabla mide 670px en una pantalla de 390px).
 4. **Completado:** casilla en acento y texto `--color-muted`. Sin tachado ni opacidad reducida, que dificultan releer.
@@ -141,7 +141,8 @@ Listo cuando: rutas, Atrás/Adelante y enlace directo se comportan como arriba, 
 - `scripts/armar-sitio.sh` publica sin textos (`plan.libro = false`). Con licencia escrita que cubra la publicación web: quitar esa línea, copiar `libros/` y sacarlo de la lista de prohibidos y de `.gitignore`.
 - La letra de una referencia es el párrafo de la página. En Profetas y Reyes, `a` es el primer párrafo que EMPIEZA en la página; en Patriarcas y Profetas, `a` es el que viene de la página anterior. El conversor lo deduce del plan.
 - Verificación: `node _archivo/verif-lecturas-pr.cjs`, `node _archivo/verif-paginas-pp.cjs` y `node _archivo/verif-libro.cjs`.
-- Pendiente: Patriarcas y Profetas en el lector, y el resto de su plan (capítulos 32 a 73).
+- Patriarcas y Profetas: plan completo (29/12), transcripto del Manual de discipulado, sección 1, y convertido a las páginas de la edición de 1954. El manual cuenta como día 1 la presentación del libro, así que su día N es el N-1 de la web.
+- Pendiente: activar Patriarcas y Profetas en el lector (`libro: true`; el archivo ya está en `libros/`).
 - Pendiente: resaltado personal por selección. Guardar `{ bloque, inicio, fin }` en `resaltados:v2:<planId>` y conservar los datos viejos de `resaltadosLector:<ref>`.
 
 **Login (Supabase).**
