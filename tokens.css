@@ -3,7 +3,9 @@
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-micro: 120ms; --dur-short: 220ms;
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-medio: 300ms; --dur-giro: 500ms;
+  --ease-giro: cubic-bezier(0.45, 0, 0.25, 1);
+  --color-tarjeta: oklch(27% 0.045 255); --color-tarjeta-tinta: oklch(97% 0.007 86); --color-tarjeta-rotulo: oklch(19% 0.03 255 / 0.88);
   --color-error: oklch(52% 0.19 27); --color-scrim: oklch(0% 0 0 / 0.6);
   --color-paper: oklch(97% 0.007 86); --color-paper-2: oklch(94% 0.010 86); --color-paper-3: oklch(91% 0.012 84);
   --color-ink: oklch(16% 0.012 280); --color-ink-2: oklch(29% 0.011 280); --color-muted: oklch(48% 0.010 75);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arma la carpeta publicable: solo index.html, los .css y .js de la app, planes/ y fonts/.
+# Arma la carpeta publicable: solo index.html, los .css y .js de la app, planes/, fonts/ e img/.
 # Uso: bash scripts/armar-sitio.sh [carpeta-destino]   (por defecto: _sitio)
 set -euo pipefail
 
@@ -17,6 +17,7 @@ cp -r planes "$destino/planes"
 # Sin licencia de publicación, el sitio sale sin los textos: el lector muestra solo la ficha y las notas.
 printf '\nPLANES_ENCUENTRO.forEach(plan => { plan.libro = false; });\n' >> "$destino/planes.js"
 cp -r fonts "$destino/fonts"
+cp -r img "$destino/img"
 
 prohibidos=$(cd "$destino" && find . \( -iname 'PLAN.md' -o -iname '*.md' -o -iname '_archivo' -o -iname 'contra-supabase*' -o -iname '*.txt' ! -path './fonts/OFL-*.txt' -o -iname '.git*' -o -iname '.github' -o -iname 'scripts' -o -iname 'libros' -o -iname '*.cjs' -o -iname '*.sh' \) -print)
 if [ -n "$prohibidos" ]; then

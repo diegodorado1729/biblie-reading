@@ -389,19 +389,50 @@ function renderizarInicio() {
         const plan = planParaContinuar();
         continuarLectura.hidden = !plan;
         continuarContenido.innerHTML = plan ? filaDeContinuar(plan) : '';
-        listaSecciones.innerHTML = SECCIONES.map(seccion => `
-            <li>
-                <button class="franja-plan${seccionDisponible(seccion) ? '' : ' plan-en-preparacion'}" type="button" data-seccion="${seccion.id}" data-foco="seccion:${seccion.id}" ${seccionDisponible(seccion) ? '' : 'disabled'}>
-                    <span class="texto-franja-plan">
-                        <span class="nombre-franja-plan">${escaparHtml(seccion.titulo)}</span>
-                        <span class="detalle-franja-plan">${escaparHtml(seccion.descripcion)}</span>
-                    </span>
-                    <span class="meta-franja-plan"><span class="estado-franja-plan">${seccionDisponible(seccion) ? 'Disponible' : 'En preparación'}</span></span>
-                </button>
-            </li>
-        `).join('');
+        dibujarTarjetas();
     });
 }
+
+let tarjetasDibujadas = '';
+
+// Las secciones en preparación giran y reciben foco, pero no se abren: aria-disabled en vez de disabled.
+function tarjetaDeSeccion(seccion) {
+    const disponible = seccionDisponible(seccion);
+    const id = seccion.id;
+    const ruta = `img/portada/${seccion.imagen}`;
+    return `
+        <li>
+            <button class="tarjeta" type="button" data-seccion="${id}" data-foco="seccion:${id}" ${disponible ? '' : 'aria-disabled="true"'}
+                    aria-labelledby="titulo-${id} estado-${id}" aria-describedby="descripcion-${id}">
+                <span class="tarjeta__giro">
+                    <span class="tarjeta__cara tarjeta__frente">
+                        <img src="${ruta}-960.webp" srcset="${ruta}-480.webp 480w, ${ruta}-960.webp 960w" sizes="(min-width: 700px) 50vw, 100vw" width="960" height="640" alt="">
+                        <span class="tarjeta__rotulo">
+                            <span class="tarjeta__titulo" id="titulo-${id}">${escaparHtml(seccion.titulo)}</span>
+                            <span class="tarjeta__estado" id="estado-${id}">${disponible ? 'Disponible' : 'En preparación'}</span>
+                        </span>
+                    </span>
+                    <span class="tarjeta__cara tarjeta__dorso" aria-hidden="true">
+                        <span class="tarjeta__descripcion" id="descripcion-${id}">${escaparHtml(seccion.descripcion)}</span>
+                        <span class="tarjeta__accion">${disponible ? 'Entrar' : 'En preparación'}</span>
+                    </span>
+                </span>
+            </button>
+        </li>
+    `;
+}
+
+// Solo se rehacen si cambian: así no se recargan las imágenes ni se corta un giro al actualizar la portada.
+function dibujarTarjetas() {
+    const html = SECCIONES.map(tarjetaDeSeccion).join('');
+    if (html === tarjetasDibujadas) return;
+    tarjetasDibujadas = html;
+    listaSecciones.innerHTML = html;
+}
+
+document.getElementById('listaCreditos').innerHTML = SECCIONES.map(({ titulo, credito }) => `
+    <li><a href="${escaparHtml(credito.enlace)}" target="_blank" rel="noopener noreferrer">${escaparHtml(credito.titulo)}</a>${escaparHtml(titulo)}. ${escaparHtml(credito.autor)}, ${escaparHtml(credito.licencia)}.</li>
+`).join('');
 
 function mostrarPantalla(nombre) {
     pantallaPrevia = pantallaActual;
@@ -1450,7 +1481,7 @@ continuarContenido.addEventListener('click', evento => {
 
 listaSecciones.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-seccion]');
-    if (!boton || boton.disabled) return;
+    if (!boton) return;
     const seccion = SECCIONES.find(item => item.id === boton.dataset.seccion);
     if (seccion && seccionDisponible(seccion) && seccion.ruta) navegarA(seccion.ruta);
 });
