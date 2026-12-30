@@ -252,6 +252,71 @@ Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
 
 **Pendiente de las Fases 9 a 11:** probar en celular real, Safari y Firefox.
 
+## Escuela Sabática (Fases 12 a 14)
+- Ejecutar de a una fase: un commit, sin push, mostrar el resultado y esperar el OK de Diego antes de la siguiente.
+- `_fuentes/` y `escuela/textos/` van en `.gitignore`. Los PDF y el texto de la lección no van al repositorio ni al sitio.
+- Si una decisión afecta datos guardados o el PDF contradice este plan, parar y preguntar.
+
+## Fase 12 — Convertir la lección ✅ Hecha (30/12/2026)
+
+1. `scripts/pdf-a-leccion.py <pdf> <trimestre>`, con pymupdf. Genera:
+   - `escuela/textos/2027-1.json` y `.js` (texto completo, ignorados por git).
+   - `escuela/2027-1.js` (índice publicable): número y título de cada lección, fechas, título de cada día, referencias bíblicas e id, tipo y cantidad de renglones de cada campo. Sin preguntas, párrafos ni citas.
+2. Las 13 lecciones tienen 7 días, de sábado a viernes. Calcular las fechas desde "Para el <sábado>" y usar las impresas solo para verificar. Erratas conocidas: en la página 58 del PDF falta "Sábado" y la página 70 dice "Martes 4 de marzo", pero es jueves. Informar cualquier otra diferencia.
+3. Tipos de bloque: párrafo, cita, pregunta, lista, tabla, diagrama, reflexión final, "Para memorizar", "Lee para el estudio" y "Preguntas para dialogar". Pistas:
+   - Pregunta: MiloSerifPro-Bold 9.5.
+   - Reflexión final: MiloPro 9 con cuadrado negro.
+   - Título del día: ArnoPro-Bold 13.
+   - Renglones: líneas grises de 0.25 pt y unos 310 pt de ancho.
+4. Campos para escribir:
+   - renglones: 101 grupos, 222 líneas en total. Guardar la cantidad de cada grupo.
+   - espacio: 30 líneas de guiones con su rótulo (páginas 5, 48, 62, 74 y 89 del PDF).
+   - tabla: página 7, columna "Significado", 8 filas.
+   - opcional: preguntas sin renglones, reflexiones finales y preguntas del viernes.
+   Si los números no coinciden, no forzarlos: mostrar la diferencia.
+5. Cada campo lleva un id estable (por ejemplo `l01-mar-c03`) y una huella de su pregunta.
+6. Unir palabras cortadas por guion de fin de línea sin romper guiones reales, letras capitales y párrafos. Conservar cursivas. Descartar marcas de corte, números de página, encabezados repetidos, QR, portada e ilustraciones.
+7. Tablas de las páginas 7, 10, 20, 41 y 73: tablas reales. Diagrama de la página 35: en SVG adaptable, con descripción en texto.
+8. Versículos: guardar cada enlace como `{ texto, ref }` con el nombre completo del libro. Resolver:
+   - abreviaturas y nombres completos, y libros con número;
+   - continuaciones: "8:20-21", "y 11:2", "Rom. 8:3; 13:8";
+   - "vers. 32" y "cap. 8", según el contexto;
+   - capítulos enteros, rangos con guion corto o largo y tramos entre capítulos.
+   No enlazar páginas de libros, fechas ni números sueltos. Validar que el capítulo y el versículo existan. Listar los dudosos en vez de adivinar.
+9. Verificación: todo el texto del PDF aparece una sola vez y en orden, salvo lo descartado, que hay que listar. Mostrar 20 versículos difíciles y cómo se resolvieron, y la lección 1 completa como texto.
+10. Convertir dos veces da el mismo resultado.
+
+## Fase 13 — La sección y las notas
+
+Navegación
+1. Rutas: `#escuela` (abre el día de hoy), `#escuela/<trimestre>` (las 13 lecciones) y `#escuela/<trimestre>/<lección>/<día>`. Mismas reglas de volver y de rutas inválidas. Actualizar la tarjeta de la portada.
+2. El sábado, `#escuela` abre la lección que se estudia ese día en la clase y ofrece "Empezar la lección siguiente". Antes o después del trimestre, muestra la lista.
+3. Navegación por días S D L M M J V, con el día de hoy y los completados. Anterior y siguiente cruzan entre lecciones. Casilla "Día estudiado".
+
+Diseño
+4. Fuentes y colores actuales, con la estructura del folleto: encabezado "Lección 1 | Domingo 27 de diciembre" con filete, título del día, pregunta en negrita, renglones debajo y reflexión final en un recuadro distinto. El sábado lleva portada tipográfica y letra capital. Sin ilustraciones del folleto.
+5. Desde 900px: columna de lectura y margen derecho con las notas junto a su párrafo. En celular: una columna, con la nota debajo del párrafo. Reutilizar el tamaño de letra del lector.
+6. Los versículos usan `crearEnlaceReferencia` o la misma función de URL (BibleGateway, RVR1960), en otra pestaña.
+
+Notas
+7. Los renglones son un `textarea` con líneas dibujadas y alineadas al texto. Empieza con la cantidad de renglones impresa y crece al escribir. Los campos opcionales aparecen plegados como "Agregar respuesta".
+8. Además: nota por párrafo con un botón discreto y accesible, subrayado por selección guardado como `{ bloque, inicio, fin }`, y una nota general del día. Todo editable y borrable, con Deshacer.
+9. Guardado automático: con una pausa breve al escribir, y también al salir del campo, cambiar de día u ocultar la página. Mostrar "Guardado" con discreción. Si falla, el texto queda en pantalla con un aviso.
+10. "Mis notas de la semana": respuestas con su pregunta, notas y subrayados, en orden. Con enlace al lugar, copiar como texto e imprimir limpio.
+11. Una clave por lección (`escuela:<trimestre>:<lección>`), con fecha de cambio en cada elemento. Dos pestañas no se pisan: unir por elemento y, si ambas cambiaron el mismo texto, conservar los dos. Si una reconversión cambia la huella de una pregunta, la respuesta vieja va a "Respuestas sin ubicar"; nunca se pierde.
+12. Incluirlo todo en el respaldo, con la misma regla de combinar.
+13. Sin texto completo: mostrar títulos, fechas, versículos y campos numerados ("Pregunta 1"), con el aviso "Usalo junto con tu folleto". Las respuestas valen igual cuando después se carga el texto.
+14. Probar 320, 390, 768, 900 y 1280px, letra Enorme, ambos temas, teclado virtual, recarga a mitad de escritura, dos pestañas, HTML dentro de una nota, falta de espacio, cambio de medianoche, y las dos variantes: con texto y carpeta publicable.
+
+## Fase 14 — Maestros y carga de material
+
+1. `scripts/pdf-a-maestros.py <pdf> <trimestre>`: toma el número de lección del título. Reconoce Parte I, II y III, subtítulos, texto clave, enfoque de estudio y listas de preguntas, con versículos enlazados. Salida en `escuela/textos/`, ignorada por git. Agregar una semana no modifica las otras.
+2. Ajuste "Material para maestros", apagado por defecto. Al activarlo aparece "Maestros" después del viernes, con las mismas notas, subrayados y campos opcionales en las preguntas. Si falta esa semana: "Todavía no cargaste el material de esta lección". Apagarlo no borra las notas.
+3. "Mi material" en Ajustes: cargar, ver y quitar archivos `.json` de lección, maestros o libros. Se guardan solo en ese navegador, con IndexedDB. `scripts/pdf-a-libro.py` también genera el `.json`; para los libros actuales, partir de los `.js` existentes.
+4. Validar todo antes de guardar: tipo, versión, tamaño máximo de 10 MB, ids y estructura. Nunca ejecutar el archivo ni insertar su contenido como HTML. Un archivo inválido no reemplaza al anterior. El respaldo no incluye este material, pero sí las notas; decirlo en pantalla.
+5. `armar-sitio.sh` publica `escuela/2027-1.js` y falla si encuentra `escuela/textos/`, `_fuentes/`, un PDF o un libro. Comprobarlo con un archivo colado a propósito.
+6. Probar por HTTP sobre la carpeta publicable: cargar trimestre, maestros y libro, recargar, quitar, archivo roto, ajeno o de otro trimestre, y falta de espacio. Correr todas las baterías anteriores.
+
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
 - Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.
