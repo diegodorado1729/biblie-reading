@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Año Bíblico</title>
     <link rel="icon" href="data:,">
     <meta name="description" content="Planes de lectura bíblica y de Elena de White para seguir tu progreso día a día.">
@@ -153,47 +153,57 @@
                 </section>
             </div>
         </section>
-    </main>
 
-    <dialog id="lectorEspiritu" class="lector-espiritu" aria-labelledby="tituloLector">
-        <div class="encabezado-lector">
-            <div>
-                <p class="etiqueta">Espíritu de Profecía</p>
-                <h2 id="tituloLector">Lectura</h2>
-                <p id="referenciaLector" class="referencia-lector"></p>
-            </div>
-            <button id="cerrarLector" class="cerrar-lector" type="button" aria-label="Cerrá el lector">×</button>
-        </div>
-        <div id="herramientasLector" class="herramientas-lector" role="group" aria-label="Herramientas de lectura" hidden>
-            <label class="visually-hidden" for="selectorCapitulo">Capítulo</label>
-            <select id="selectorCapitulo"></select>
-            <button id="irALectura" type="button">Ir a mi lectura</button>
-            <div class="control-tamano-lector" aria-label="Tamaño del texto">
-                <button id="reducirTexto" type="button" aria-label="Reducí el tamaño del texto">A−</button>
-                <span id="escalaTexto" aria-live="polite">100%</span>
-                <button id="aumentarTexto" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
-            </div>
-            <button id="resaltarTexto" type="button" hidden>Resaltar selección</button>
-            <button id="botonNotas" type="button" aria-expanded="false" aria-controls="panelNotas">Notas</button>
-        </div>
-        <p id="avisoLectorLibre" class="estado-lector con-error aviso-lector-libre" role="alert" hidden></p>
-        <div class="cuerpo-lector">
-            <article id="contenidoLector" class="contenido-lector">
-                <p id="cargandoLibro" class="cargando-libro" role="status" hidden></p>
-                <p id="sinLibro" class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá.</p>
-                <div id="textoLibro" hidden></div>
-            </article>
-            <section id="panelNotas" class="panel-notas">
-                <label for="nuevaNota">Nota para esta referencia</label>
-                <div class="editor-nota">
-                    <textarea id="nuevaNota" rows="3" placeholder="Escribí una reflexión o un apunte personal…"></textarea>
-                    <button id="guardarNota" type="button">Guardar nota</button>
+        <section id="lectorEspiritu" class="pantalla-lector oculto" aria-labelledby="tituloLector">
+            <header class="lector__franja">
+                <button id="cerrarLector" class="lector__volver" type="button"><span aria-hidden="true">←</span> <span id="textoVolver" class="lector__volver-texto">Plan</span></button>
+                <div class="lector__resumen">
+                    <p class="lector__cuando num"><span id="lectorFecha"></span> <span id="lectorDiaN"></span></p>
+                    <h1 id="tituloLector" tabindex="-1">Lectura</h1>
                 </div>
-                <p id="estadoLector" class="estado-lector" role="status" aria-live="polite"></p>
-                <div id="listaNotas" class="lista-notas" aria-live="polite"></div>
-            </section>
-        </div>
-    </dialog>
+                <button id="botonNotas" class="lector__desplegar" type="button" aria-expanded="false" aria-controls="detalleLectura">Notas</button>
+                <label id="etiquetaCasilla" class="lectura-casilla"><input id="casillaLector" type="checkbox"><span class="lectura-casilla__larga">Marcar como leída</span><span class="lectura-casilla__corta">Leída</span></label>
+            </header>
+
+            <div id="detalleLectura" class="lector__detalle">
+                <ul id="lectorReferencias" class="lector__referencias">
+                    <li id="itemBiblia"><span class="rotulo">Biblia</span><span id="referenciaBiblia"></span></li>
+                    <li id="itemLibro"><span class="rotulo">Espíritu de Profecía</span><span id="referenciaLector" class="referencia-lector"></span></li>
+                </ul>
+                <p id="sinLibro" class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá.</p>
+                <section id="panelNotas" class="panel-notas">
+                    <label for="nuevaNota">Nota para esta referencia</label>
+                    <div class="editor-nota">
+                        <textarea id="nuevaNota" rows="3" placeholder="Escribí una reflexión o un apunte personal…"></textarea>
+                        <button id="guardarNota" type="button">Guardar nota</button>
+                    </div>
+                    <p id="estadoLector" class="estado-lector" role="status" aria-live="polite"></p>
+                    <div id="listaNotas" class="lista-notas" aria-live="polite"></div>
+                </section>
+            </div>
+
+            <div class="lector__principal">
+                <div id="herramientasLector" class="herramientas-lector" role="group" aria-label="Herramientas de lectura" hidden>
+                    <label class="visually-hidden" for="selectorCapitulo">Capítulo</label>
+                    <select id="selectorCapitulo"></select>
+                    <button id="irALectura" type="button">Ir a mi lectura</button>
+                    <div class="control-tamano-lector" aria-label="Tamaño del texto">
+                        <button id="reducirTexto" type="button" aria-label="Reducí el tamaño del texto">A−</button>
+                        <span id="escalaTexto" aria-live="polite">100%</span>
+                        <button id="aumentarTexto" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
+                    </div>
+                    <button id="resaltarTexto" type="button" hidden>Resaltar selección</button>
+                </div>
+                <p id="avisoLectorLibre" class="estado-lector con-error aviso-lector-libre" role="alert" hidden></p>
+                <article id="contenidoLector" class="contenido-lector">
+                    <p id="cargandoLibro" class="cargando-libro" role="status" hidden></p>
+                    <div id="textoLibro" hidden></div>
+                </article>
+            </div>
+
+            <div id="avisoMarca" class="aviso-marca" role="status" aria-live="polite"></div>
+        </section>
+    </main>
 
     <dialog id="dialogoAgenda" class="dialogo" aria-labelledby="tituloDialogoAgenda">
         <form id="formAgendaDialogo" class="form-agenda" novalidate>

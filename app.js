@@ -11,7 +11,6 @@ let pantallaPrevia = null;
 let pantallaActual = null;
 let notasMostradas = [];
 let fallaBorrador = false;
-let cerrandoPorAtras = false;
 let temporizadorAviso = null;
 let agendaPlan = null;
 let hoyMostrado = null;
@@ -20,11 +19,12 @@ let temporizadorMedianoche = null;
 let focoTrasDialogo = null;
 let modoLibre = null;
 let ultimoLibroId = null;
-let cerrandoPorRuta = false;
 let lugarListo = false;
 let temporizadorLugar = null;
 let fallaLugar = false;
 let lugarPendiente = null;
+let lectorDia = null;
+let origenLectura = null;
 
 const marca = document.getElementById('marca');
 const pantallaInicio = document.getElementById('pantallaInicio');
@@ -67,7 +67,17 @@ const tituloLector = document.getElementById('tituloLector');
 const referenciaLector = document.getElementById('referenciaLector');
 const contenidoLector = document.getElementById('contenidoLector');
 const escalaTexto = document.getElementById('escalaTexto');
-const cuerpoLector = document.querySelector('.cuerpo-lector');
+const textoVolver = document.getElementById('textoVolver');
+const lectorFecha = document.getElementById('lectorFecha');
+const lectorDiaN = document.getElementById('lectorDiaN');
+const casillaLector = document.getElementById('casillaLector');
+const etiquetaCasilla = document.getElementById('etiquetaCasilla');
+const detalleLectura = document.getElementById('detalleLectura');
+const lectorReferencias = document.getElementById('lectorReferencias');
+const referenciaBiblia = document.getElementById('referenciaBiblia');
+const itemLibro = document.getElementById('itemLibro');
+const avisoMarca = document.getElementById('avisoMarca');
+const pantallaAncha = window.matchMedia('(min-width: 900px)');
 const nuevaNota = document.getElementById('nuevaNota');
 const listaNotas = document.getElementById('listaNotas');
 const estadoLector = document.getElementById('estadoLector');
@@ -107,6 +117,8 @@ const errorReinicio = document.getElementById('errorReinicio');
 const cancelarReinicio = document.getElementById('cancelarReinicio');
 const confirmarReinicio = document.getElementById('confirmarReinicio');
 
+const lectorAbierto = () => pantallaActual === 'lector';
+
 function progresoActual() {
     return Almacen.leerProgreso(planActual.id);
 }
@@ -125,15 +137,15 @@ function motivoDeFallo() {
     return motivos[Almacen.ultimoError()] || '';
 }
 
-function avisarFalloDeGuardado(que) {
+function avisarFalloDeGuardado(que, general = false) {
     const texto = `No se pudo guardar ${que}. ${motivoDeFallo()}`.trim();
 
-    if (lectorEspiritu.open && modoLibre) {
+    if (!general && lectorAbierto() && modoLibre) {
         avisoLectorLibre.textContent = texto;
         avisoLectorLibre.hidden = false;
         return;
     }
-    if (lectorEspiritu.open) {
+    if (!general && lectorAbierto()) {
         mostrarEstadoLector(texto, true);
         return;
     }
@@ -158,7 +170,7 @@ function escaparHtml(texto) {
         .replaceAll("'", '&#39;');
 }
 
-function crearEnlaceReferencia(referencia, tipo, titulo = '') {
+function crearEnlaceReferencia(referencia, tipo, dia = '') {
     if (!referencia) return '';
 
     const texto = String(referencia).trim();
@@ -169,7 +181,7 @@ function crearEnlaceReferencia(referencia, tipo, titulo = '') {
         return `<a class="referencia-enlace" href="${escaparHtml(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrí ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
     }
 
-    return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-titulo="${escaparHtml(titulo)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
+    return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-dia="${escaparHtml(dia)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
 }
 
 const hoyISO = () => Agenda.hoyLocal(new Date());
@@ -398,11 +410,16 @@ function mostrarPantalla(nombre) {
     selectorPlanes.classList.toggle('oculto', nombre !== 'encuentro');
     pantallaApp.classList.toggle('oculto', nombre !== 'plan');
     pantallaLibros.classList.toggle('oculto', nombre !== 'libros');
+    lectorEspiritu.classList.toggle('oculto', nombre !== 'lector');
+    document.getElementById('barra').classList.toggle('oculto', nombre === 'lector');
+    if (nombre === 'lector') cerrarMenuConfig();
     cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
     marca.classList.toggle('oculto', nombre === 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
     btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro' && nombre !== 'libros');
     menuPlan.hidden = nombre !== 'plan';
+    // Ir al lector y volver no descarta el "Deshacer" de una reprogramación.
+    if (nombre === 'lector' || pantallaPrevia === 'lector' && nombre === 'plan') return;
     reprogramacion = null;
     avisoAgendaInicio.innerHTML = '';
     avisoAgendaPlan.innerHTML = '';
@@ -413,6 +430,7 @@ function salirDelPlan() {
     agendaPlan = null;
     planAnual = [];
     semanaActual = 0;
+    origenLectura = null;
     ocultarDeshacer();
 }
 
@@ -426,22 +444,40 @@ function mostrarInicio() {
     moverFocoTrasNavegar(destino || tituloInicio);
 }
 
-function mostrarPlan(plan) {
+function prepararPlan(plan) {
     planActual = plan;
     ultimoPlanId = plan.id;
     Almacen.guardarUltimoPlan(plan.id);
     planAnual = window.PLANES_DATOS[plan.id];
     semanaActual = 0;
+    origenLectura = null;
     ocultarDeshacer();
     selectorSemana.innerHTML = '';
     tituloPlan.textContent = plan.titulo;
-    mostrarPantalla('plan');
     leerAgendaPlan();
     calcularSemanaInicial();
     cargarLecturas();
     actualizarProxima();
     reiniciarFormularioInicial();
+}
+
+function mostrarPlan(plan) {
+    mostrarPantalla('plan');
+    prepararPlan(plan);
     moverFocoTrasNavegar(tituloPlan);
+}
+
+// Del lector al plan: la misma semana, el mismo desplazamiento y el foco en la lectura que se abrió.
+function volverAlPlan(dia) {
+    mostrarPantalla('plan');
+    refrescarPlan();
+    const origen = origenLectura && origenLectura.dia === dia ? origenLectura : null;
+    const selector = `button[data-referencia][data-dia="${dia}"]`;
+    const enProxima = proximaReferencias.querySelector(selector);
+    const enFila = contenedorLecturas.querySelector(selector);
+    const destino = (origen && origen.desde === 'proxima' ? enProxima || enFila : enFila || enProxima) || proximaLectura;
+    if (origen) window.scrollTo(0, origen.scroll);
+    destino.focus({ preventScroll: Boolean(origen) });
 }
 
 function mostrarSelector() {
@@ -477,9 +513,30 @@ function limpiarHash() {
     history.replaceState(history.state, '', location.pathname + location.search);
 }
 
+// #plan/<id>/leer/<dia>. Con el plan válido y el día inválido, la ruta se corrige al plan.
+function resolverRutaLectura() {
+    const coincidencia = /^#plan\/([^/?#]+)\/leer(?:\/(.*))?$/.exec(location.hash);
+    if (!coincidencia) return null;
+    let id;
+    try {
+        id = decodeURIComponent(coincidencia[1]);
+    } catch {
+        return { tipo: 'invalida' };
+    }
+    const plan = PLANES_ENCUENTRO.find(item => item.id === id);
+    if (!plan || !planDisponible(plan)) return { tipo: 'invalida' };
+    const dia = /^\d+$/.test(coincidencia[2] || '') ? Number(coincidencia[2]) : null;
+    const lectura = window.PLANES_DATOS[plan.id].find(item => Number(item.dia) === dia);
+    if (lectura && lectura.espirituprofecia) return { tipo: 'lectura', plan, dia };
+    history.replaceState(history.state, '', `${location.pathname}${location.search}#plan/${encodeURIComponent(plan.id)}`);
+    return { tipo: 'plan', plan };
+}
+
 function resolverRuta() {
     if (!location.hash) return { tipo: 'inicio' };
     if (location.hash === '#encuentro') return { tipo: 'encuentro' };
+    const lectura = resolverRutaLectura();
+    if (lectura) return lectura;
     if (location.hash === '#libros') return planesConLibro().length ? { tipo: 'libros' } : { tipo: 'invalida' };
     const idLibro = idDeRutaLibro();
     if (idLibro !== null) {
@@ -499,22 +556,23 @@ function renderizarRuta() {
         ruta = { tipo: 'inicio' };
     }
 
-    const mismoLibro = ruta.tipo === 'libro' && modoLibre === ruta.plan && lectorEspiritu.open;
+    const mismoLibro = ruta.tipo === 'libro' && modoLibre === ruta.plan && lectorAbierto();
     if (modoLibre && !mismoLibro) finalizarLecturaLibre();
-    if (lectorEspiritu.open && !mismoLibro) {
-        cerrandoPorRuta = true;
-        lectorEspiritu.close();
-    }
     document.querySelectorAll('dialog.dialogo[open]').forEach(dialogo => dialogo.close());
+
+    const diaDejado = lectorDia;
+    if (ruta.tipo !== 'lectura') salirDeLaLectura();
 
     if (ruta.tipo === 'plan') {
         if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
+        else if (pantallaActual !== 'plan') volverAlPlan(diaDejado);
+    } else if (ruta.tipo === 'lectura') {
+        abrirLectura(ruta.plan, ruta.dia);
     } else if (ruta.tipo === 'encuentro') {
         mostrarSelector();
     } else if (ruta.tipo === 'libros') {
         mostrarLibros();
     } else if (ruta.tipo === 'libro') {
-        if (pantallaActual !== 'libros') mostrarLibros();
         if (!mismoLibro) abrirLecturaLibre(ruta.plan);
     } else {
         mostrarInicio();
@@ -602,7 +660,7 @@ function actualizarProxima() {
         referencias.push(`<li><span class="rotulo">Biblia</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}</li>`);
     }
     if (lectura.espirituprofecia) {
-        referencias.push(`<li><span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', tituloDeLectura(lectura))}</li>`);
+        referencias.push(`<li><span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.dia)}</li>`);
     }
     proximaReferencias.innerHTML = referencias.join('');
     btnMarcarSiguiente.dataset.dia = String(lectura.dia);
@@ -659,7 +717,6 @@ function cargarLecturas() {
     contenedorLecturas.innerHTML = lecturasSemana.map(lectura => {
         const completado = progreso[lectura.dia] === true;
         const titulo = lectura.titulo || '';
-        const tituloLectorFila = tituloDeLectura(lectura);
         return `
             <div class="dia-lectura${completado ? ' completado' : ''}${clasesDeFila(lectura.dia, completado)}" id="fila-${lectura.dia}">
                 <div class="celda-dia">
@@ -670,7 +727,7 @@ function cargarLecturas() {
                     <span class="rotulo">Lectura bíblica</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}
                 </div>
                 <div class="celda${lectura.espirituprofecia ? '' : ' celda--vacia'}">
-                    <span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', tituloLectorFila)}
+                    <span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.dia)}
                 </div>
                 <div class="celda celda-titulo${titulo ? '' : ' celda--vacia'}">${titulo ? `<em>${escaparHtml(titulo)}</em>` : ''}</div>
             </div>
@@ -796,60 +853,170 @@ btnSiguiente.addEventListener('click', () => irASemana(semanaActual + 1));
 selectorSemana.addEventListener('change', () => irASemana(Number(selectorSemana.value)));
 
 pantallaApp.addEventListener('click', evento => {
-    const botonLectura = evento.target.closest('button[data-referencia]');
-    if (!botonLectura) return;
+    const boton = evento.target.closest('button[data-referencia]');
+    if (!boton) return;
+    origenLectura = { dia: Number(boton.dataset.dia), desde: proximaLectura.contains(boton) ? 'proxima' : 'fila', scroll: window.scrollY };
+    navegarA(`#plan/${encodeURIComponent(planActual.id)}/leer/${encodeURIComponent(boton.dataset.dia)}`);
+});
 
-    tituloLector.textContent = botonLectura.dataset.titulo || 'Lectura de Elena de White';
-    referenciaLector.textContent = botonLectura.dataset.referencia;
-    referenciaActualLector = botonLectura.dataset.referencia;
+const lecturaDelDia = dia => planAnual.find(lectura => Number(lectura.dia) === dia);
+
+// Casilla repetida al final del texto resaltado.
+const casillaFin = document.createElement('label');
+casillaFin.className = 'lectura-casilla lectura-casilla--fin';
+casillaFin.innerHTML = '<input type="checkbox" id="casillaFin"><span>Marcar como leída</span>';
+
+function ocultarAvisoMarca() {
+    avisoMarca.replaceChildren();
+}
+
+function actualizarPanelLector() {
+    const lectura = lectorDia === null ? null : lecturaDelDia(lectorDia);
+    if (!lectura) return;
+    const hecho = progresoActual()[lectura.dia] === true;
+    const fecha = fechaDelDia(lectura.dia);
+    lectorFecha.textContent = fecha ? fechaCorta(fecha) : `Día ${lectura.dia}`;
+    lectorDiaN.textContent = fecha ? `Día ${lectura.dia}${marcaDeFecha(fecha, hecho)}` : '';
+    tituloLector.textContent = tituloDeLectura(lectura);
+    casillaLector.checked = hecho;
+    casillaFin.querySelector('input').checked = hecho;
+}
+
+function abrirLectura(plan, dia) {
+    if (lectorAbierto() && planActual === plan && lectorDia === dia) return;
+    if (!planActual || planActual.id !== plan.id) {
+        prepararPlan(plan);
+        semanaActual = semanaDelDia(dia);
+        cargarLecturas();
+    }
+    const lectura = lecturaDelDia(dia);
+    lectorDia = dia;
+    referenciaActualLector = lectura.espirituprofecia.trim();
+    ocultarDeshacer();
+    ocultarAvisoMarca();
+    configurarLectorLibre(false);
+    mostrarPantalla('lector');
+    window.scrollTo(0, 0);
+    referenciaLector.textContent = referenciaActualLector;
+    referenciaBiblia.innerHTML = crearEnlaceReferencia(lectura.lecturabiblica, 'biblia');
+    document.getElementById('itemBiblia').hidden = !lectura.lecturabiblica;
+    actualizarPanelLector();
     mostrarEstadoLector('');
-    actualizarNotas();
     nuevaNota.value = Almacen.leerBorrador(referenciaActualLector);
     fallaBorrador = false;
-    configurarLectorLibre(false);
+    actualizarNotas();
     prepararLibro(false);
-    lectorEspiritu.showModal();
-    history.pushState({ interno: true, lector: true }, '');
-    cuerpoLector.scrollTop = 0;
-    if (planActual.libro) abrirLibro(planActual, referenciaActualLector);
+    detalleLectura.scrollTop = 0;
+    moverFocoTrasNavegar(tituloLector);
+    if (plan.libro) abrirLibro(plan, dia);
+}
+
+function salirDeLaLectura() {
+    if (lectorDia === null) return;
+    lectorDia = null;
+    vistaActual = null;
+    inicioLectura = null;
+    casillaFin.remove();
+    ocultarAvisoMarca();
+}
+
+function volverDelLector() {
+    volverA(modoLibre ? '#libros' : `#plan/${encodeURIComponent(planActual.id)}`);
+}
+
+// Marca desde el lector: no cambia de pantalla ni de semana.
+function marcarDesdeLector(hecho) {
+    if (!Almacen.marcarDia(planActual.id, lectorDia, hecho)) {
+        avisarFalloDeGuardado('tu progreso', true);
+        actualizarPanelLector();
+        return false;
+    }
+    ocultarAvisoAlmacen();
+    sincronizarProgresoVisible();
+    actualizarProxima();
+    actualizarPanelLector();
+    return true;
+}
+
+function alMarcarEnLector(evento) {
+    const hecho = evento.target.checked;
+    if (!marcarDesdeLector(hecho)) return;
+    ocultarAvisoMarca();
+    if (!hecho) return;
+    avisoMarca.innerHTML = `
+        <div class="deshacer__caja">
+            <span>Marcada como leída.</span>
+            <button type="button" data-deshacer-marca>Deshacer</button>
+            <button type="button" data-volver-plan>Volver al plan</button>
+        </div>
+    `;
+}
+
+casillaLector.addEventListener('change', alMarcarEnLector);
+casillaFin.querySelector('input').addEventListener('change', alMarcarEnLector);
+avisoMarca.addEventListener('click', evento => {
+    if (evento.target.closest('button[data-volver-plan]')) volverDelLector();
+    else if (evento.target.closest('button[data-deshacer-marca]') && marcarDesdeLector(false)) {
+        ocultarAvisoMarca();
+        casillaLector.focus();
+    }
 });
+
+// En pantallas anchas la casilla va en el panel lateral; en angostas, en la franja.
+function ubicarCasilla() {
+    if (pantallaAncha.matches) lectorReferencias.after(etiquetaCasilla);
+    else document.querySelector('.lector__franja').append(etiquetaCasilla);
+}
+pantallaAncha.addEventListener('change', ubicarCasilla);
+ubicarCasilla();
+
+// Con el teclado virtual abierto (iOS no achica el viewport), el lector se ajusta a lo visible.
+if (window.visualViewport) {
+    const ajustarAlto = () => {
+        const vista = window.visualViewport;
+        const teclado = vista.scale < 1.01 && window.innerHeight - vista.height > 120;
+        lectorEspiritu.style.height = teclado ? `${vista.height}px` : '';
+        lectorEspiritu.style.top = teclado ? `${vista.offsetTop}px` : '';
+        if (teclado && document.activeElement === nuevaNota) nuevaNota.scrollIntoView({ block: 'nearest' });
+    };
+    window.visualViewport.addEventListener('resize', ajustarAlto);
+    window.visualViewport.addEventListener('scroll', ajustarAlto);
+}
+nuevaNota.addEventListener('focus', () => setTimeout(() => nuevaNota.scrollIntoView({ block: 'nearest' }), 300));
 
 const vistasLibro = {};
 let vistaActual = null;
 let inicioLectura = null;
 let lectorMovido = false;
 
+// En pantallas angostas la franja despliega referencias y notas; en anchas el panel está siempre visible.
 function mostrarNotas(visibles) {
-    if (modoLibre) {
-        panelNotas.hidden = true;
-        botonNotas.setAttribute('aria-expanded', 'false');
-        return;
-    }
-    panelNotas.hidden = vistaActual ? !visibles : false;
-    botonNotas.setAttribute('aria-expanded', String(!panelNotas.hidden));
+    const abierto = visibles && !modoLibre;
+    lectorEspiritu.classList.toggle('detalle-abierto', abierto);
+    botonNotas.setAttribute('aria-expanded', String(abierto));
 }
 
-function prepararLibro(conLibro) {
-    lectorEspiritu.classList.toggle('con-libro', conLibro);
+// Estados: con texto, abriéndolo (conLibro) o sin texto, donde quedan referencias, casilla, aviso y notas.
+function prepararLibro(conLibro, cargando = false) {
+    lectorEspiritu.classList.toggle('sin-texto', !conLibro && !cargando);
     herramientasLector.hidden = !conLibro;
     textoLibro.hidden = !conLibro;
-    sinLibro.hidden = conLibro;
-    cargandoLibro.hidden = true;
-    cargandoLibro.textContent = '';
+    sinLibro.hidden = conLibro || cargando || Boolean(modoLibre);
+    cargandoLibro.hidden = !cargando;
+    cargandoLibro.textContent = cargando ? 'Abriendo el libro…' : '';
     if (conLibro) contenidoLector.tabIndex = 0;
     else contenidoLector.removeAttribute('tabindex');
     if (!conLibro) {
         vistaActual = null;
         inicioLectura = null;
     }
-    mostrarNotas(!conLibro);
+    mostrarNotas(false);
 }
 
-async function abrirLibro(plan, referencia) {
-    const vigente = () => lectorEspiritu.open && referenciaActualLector === referencia && planActual === plan;
-    sinLibro.hidden = true;
-    cargandoLibro.textContent = 'Abriendo el libro…';
-    cargandoLibro.hidden = false;
+async function abrirLibro(plan, dia) {
+    const referencia = referenciaActualLector;
+    const vigente = () => lectorAbierto() && planActual === plan && lectorDia === dia;
+    prepararLibro(false, true);
     let libro;
     try {
         libro = await Libros.cargar(plan.id);
@@ -860,7 +1027,7 @@ async function abrirLibro(plan, referencia) {
     if (!vigente()) return;
 
     const lecturas = planAnual.filter(lectura => lectura.espirituprofecia);
-    const indice = lecturas.findIndex(lectura => lectura.espirituprofecia.trim() === referencia);
+    const indice = lecturas.findIndex(lectura => Number(lectura.dia) === dia);
     const siguiente = lecturas[indice + 1];
     const rango = Libros.rango(libro, referencia, siguiente && siguiente.espirituprofecia);
     if (indice < 0 || !rango) {
@@ -871,16 +1038,18 @@ async function abrirLibro(plan, referencia) {
 
     vistasLibro[plan.id] = vistasLibro[plan.id] || VistaLibro.crear(libro);
     vistaActual = vistasLibro[plan.id];
-    const dia = lecturas[indice].dia;
+    casillaFin.remove();
     const fechaLectura = fechaDelDia(dia);
     inicioLectura = fechaLectura
         ? vistaActual.resaltar(rango, `${fechaCorta(fechaLectura)} · Día ${dia} · ${referencia}`, `Fin de la lectura del ${fechaCorta(fechaLectura)}`)
         : vistaActual.resaltar(rango, `Día ${dia} · ${referencia}`, `Fin de la lectura del día ${dia}`);
+    vistaActual.raiz.querySelector('.libro__fin').after(casillaFin);
     textoLibro.replaceChildren(vistaActual.raiz);
     selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
         `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
+    const detalleAbierto = lectorEspiritu.classList.contains('detalle-abierto');
     prepararLibro(true);
-    if (nuevaNota.value) mostrarNotas(true);
+    mostrarNotas(detalleAbierto);
     lectorMovido = false;
     irAlInicioDeLectura();
     // Las fuentes pueden terminar de cargar después y correr el texto.
@@ -930,8 +1099,11 @@ irALectura.addEventListener('click', () => {
 });
 
 botonNotas.addEventListener('click', () => {
-    mostrarNotas(panelNotas.hidden);
-    if (!panelNotas.hidden) nuevaNota.focus();
+    mostrarNotas(!lectorEspiritu.classList.contains('detalle-abierto'));
+});
+document.querySelector('.lector__franja').addEventListener('click', evento => {
+    if (modoLibre || evento.target.closest('button, label, input, a')) return;
+    mostrarNotas(!lectorEspiritu.classList.contains('detalle-abierto'));
 });
 
 nuevaNota.addEventListener('input', () => {
@@ -944,44 +1116,25 @@ nuevaNota.addEventListener('input', () => {
     }
 });
 
-cerrarLector.addEventListener('click', () => lectorEspiritu.close());
-lectorEspiritu.addEventListener('click', evento => {
-    if (evento.target === lectorEspiritu) lectorEspiritu.close();
+cerrarLector.addEventListener('click', volverDelLector);
+
+document.addEventListener('keydown', evento => {
+    if (evento.key !== 'Escape' || evento.defaultPrevented || !lectorAbierto() || document.querySelector('dialog[open]')) return;
+    evento.preventDefault();
+    if (!pantallaAncha.matches && lectorEspiritu.classList.contains('detalle-abierto')) {
+        mostrarNotas(false);
+        botonNotas.focus();
+        return;
+    }
+    volverDelLector();
 });
 
-lectorEspiritu.addEventListener('close', () => {
-    if (cerrandoPorRuta) {
-        cerrandoPorRuta = false;
-        return;
-    }
-    if (modoLibre) {
-        const planCerrado = modoLibre;
-        finalizarLecturaLibre();
-        if (cerrandoPorAtras) {
-            cerrandoPorAtras = false;
-        } else {
-            ultimoLibroId = planCerrado.id;
-            volverA('#libros');
-        }
-        return;
-    }
-    if (cerrandoPorAtras) {
-        cerrandoPorAtras = false;
-        return;
-    }
-    if (history.state && history.state.lector) history.back();
+window.addEventListener('pagehide', () => {
+    medirLugar();
+    guardarLugar();
 });
 
-window.addEventListener('popstate', () => {
-    if (lectorEspiritu.open) {
-        cerrandoPorAtras = true;
-        lectorEspiritu.close();
-        return;
-    }
-    if (history.state && history.state.lector) history.back();
-});
-
-if (history.state && history.state.lector) history.back();
+history.scrollRestoration = 'manual';
 
 function obtenerEscalaLector() {
     return Math.min(180, Math.max(80, Number(Almacen.leerPreferencia(CLAVE_ESCALA_LECTOR)) || 100));
@@ -1083,7 +1236,7 @@ function actualizarNotas() {
         parrafo.textContent = notas[indice];
     });
     listaNotas.hidden = notas.length === 0;
-    botonNotas.textContent = notas.length ? `Notas (${notas.length})` : 'Notas';
+    botonNotas.textContent = notas.length ? `Notas (${notas.length})` : nuevaNota.value ? 'Notas · borrador' : 'Notas';
 }
 
 document.getElementById('guardarNota').addEventListener('click', () => {
@@ -1124,7 +1277,10 @@ listaNotas.addEventListener('click', evento => {
 function configurarLectorLibre(libre) {
     lectorEspiritu.classList.toggle('lectura-libre', libre);
     botonNotas.hidden = libre;
+    etiquetaCasilla.hidden = libre;
     irALectura.hidden = libre;
+    textoVolver.textContent = libre ? 'Libros' : 'Plan';
+    cerrarLector.setAttribute('aria-label', libre ? 'Volvé a los libros' : 'Volvé al plan');
     avisoLectorLibre.hidden = true;
     avisoLectorLibre.textContent = '';
 }
@@ -1177,7 +1333,7 @@ function bloqueVisible() {
 
 // Mide el lugar mientras el lector esta abierto (con el dialogo cerrado no hay layout) y lo deja pendiente.
 function medirLugar() {
-    if (!modoLibre || !vistaActual || !lugarListo || !lectorEspiritu.open) return;
+    if (!modoLibre || !vistaActual || !lugarListo || !lectorAbierto()) return;
     const opcion = selectorCapitulo.selectedOptions[0];
     lugarPendiente = { bloque: bloqueVisible(), capitulo: opcion ? opcion.textContent : '' };
 }
@@ -1207,7 +1363,7 @@ function finalizarLecturaLibre() {
 }
 
 async function abrirLecturaLibre(plan) {
-    const vigente = () => lectorEspiritu.open && modoLibre === plan;
+    const vigente = () => lectorAbierto() && modoLibre === plan;
     modoLibre = plan;
     ultimoLibroId = plan.id;
     lugarListo = false;
@@ -1216,14 +1372,15 @@ async function abrirLecturaLibre(plan) {
     referenciaActualLector = '';
     tituloLector.textContent = plan.titulo;
     referenciaLector.textContent = 'Libro completo';
+    lectorFecha.textContent = 'Libro completo';
+    lectorDiaN.textContent = '';
     mostrarEstadoLector('');
+    salirDelPlan();
     configurarLectorLibre(true);
-    prepararLibro(false);
-    sinLibro.hidden = true;
-    cargandoLibro.textContent = 'Abriendo el libro…';
-    cargandoLibro.hidden = false;
-    lectorEspiritu.showModal();
-    cuerpoLector.scrollTop = 0;
+    mostrarPantalla('lector');
+    window.scrollTo(0, 0);
+    prepararLibro(false, true);
+    moverFocoTrasNavegar(tituloLector);
 
     let libro;
     try {
@@ -1236,6 +1393,7 @@ async function abrirLecturaLibre(plan) {
 
     vistasLibro[plan.id] = vistasLibro[plan.id] || VistaLibro.crear(libro);
     vistaActual = vistasLibro[plan.id];
+    casillaFin.remove();
     vistaActual.limpiar();
     inicioLectura = null;
     textoLibro.replaceChildren(vistaActual.raiz);
@@ -1331,7 +1489,7 @@ btnConfig.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', evento => {
-    if (evento.key !== 'Escape' || lectorEspiritu.open || document.querySelector('dialog.dialogo[open]')) return;
+    if (evento.key !== 'Escape' || lectorAbierto() || document.querySelector('dialog.dialogo[open]')) return;
     if (!menuConfig.classList.contains('activo')) return;
     cerrarMenuConfig();
     btnConfig.focus();
@@ -1365,7 +1523,7 @@ window.addEventListener('storage', evento => {
         else renderizarPlanes();
     }
     if (!planActual && pantallaActual === 'libros' && (clave === null || /^lugarLibro:/.test(clave))) renderizarLibros();
-    if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
+    if (lectorAbierto() && !modoLibre && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
         actualizarNotas();
     }
 });
@@ -1532,6 +1690,7 @@ function refrescarPlan() {
     const idActivo = activo && activo.id && pantallaApp.contains(activo) ? activo.id : null;
     cargarLecturas();
     actualizarProxima();
+    actualizarPanelLector();
     if (idActivo && document.activeElement !== activo) {
         const nuevo = document.getElementById(idActivo);
         if (nuevo && nuevo.getClientRects().length > 0) nuevo.focus();
