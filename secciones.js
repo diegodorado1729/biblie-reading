@@ -21,7 +21,9 @@ const SECCIONES = [
     {
         id: 'libros-elena-white',
         titulo: 'Libros de Elena de White',
-        descripcion: 'Leer sus libros y guardar tus notas.',
-        disponible: false
+        descripcion: 'Leer sus libros completos.',
+        ruta: '#libros',
+        disponible: false,
+        requiereLibros: true
     }
 ];

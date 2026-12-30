@@ -235,6 +235,37 @@ const Almacen = (function () {
         }
     }
 
+    function claveLugar(planId) {
+        return `lugarLibro:${planId}`;
+    }
+
+    // { bloque, capitulo } o null. Se guarda el bloque visible, no píxeles: sirve con cualquier tamaño de letra.
+    function leerLugarLibro(planId) {
+        const { valor } = analizar(leerTexto(claveLugar(planId)), 'objeto');
+        if (!valor || !Number.isInteger(valor.bloque) || valor.bloque < 0) return null;
+        return { bloque: valor.bloque, capitulo: typeof valor.capitulo === 'string' ? valor.capitulo : '' };
+    }
+
+    function guardarLugarLibro(planId, lugar) {
+        return escribirJSON(claveLugar(planId), { bloque: lugar.bloque, capitulo: lugar.capitulo || '' }, 'objeto');
+    }
+
+    function borrarLugarLibro(planId) {
+        ultimoError = null;
+        const area = almacenamiento();
+        if (!area) {
+            ultimoError = 'bloqueado';
+            return false;
+        }
+        try {
+            area.removeItem(claveLugar(planId));
+            return true;
+        } catch (error) {
+            ultimoError = clasificarError(error);
+            return false;
+        }
+    }
+
     function leerPreferencia(clave) {
         return leerTexto(clave);
     }
@@ -252,6 +283,10 @@ const Almacen = (function () {
         guardarAgenda,
         leerReinicio,
         reiniciarPlan,
+        claveLugar,
+        leerLugarLibro,
+        guardarLugarLibro,
+        borrarLugarLibro,
         ultimoCambio,
         leerUltimoPlan,
         guardarUltimoPlan,

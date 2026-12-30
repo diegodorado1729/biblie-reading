@@ -85,6 +85,16 @@
             </div>
         </section>
 
+        <section id="pantallaLibros" class="pantalla oculto" aria-labelledby="tituloLibros">
+            <div class="contenedor">
+                <div class="encabezado-selector">
+                    <h1 id="tituloLibros" tabindex="-1">Libros de Elena de White</h1>
+                    <p class="bajada">Elegí un libro para leerlo completo. La app recuerda dónde quedaste.</p>
+                </div>
+                <ol id="listaLibros" class="lista-planes"></ol>
+            </div>
+        </section>
+
         <section id="pantallaApp" class="pantalla oculto" aria-label="Plan de lectura">
             <div class="contenedor">
                 <section id="avisoAtrasoPlan" class="aviso-atraso" aria-label="Lecturas atrasadas" hidden>
@@ -156,6 +166,7 @@
             <button id="resaltarTexto" type="button" hidden>Resaltar selección</button>
             <button id="botonNotas" type="button" aria-expanded="false" aria-controls="panelNotas">Notas</button>
         </div>
+        <p id="avisoLectorLibre" class="estado-lector con-error aviso-lector-libre" role="alert" hidden></p>
         <div class="cuerpo-lector">
             <article id="contenidoLector" class="contenido-lector">
                 <p id="cargandoLibro" class="cargando-libro" role="status" hidden></p>

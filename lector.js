@@ -202,7 +202,7 @@ const VistaLibro = (function () {
             .filter(({ bloque }) => bloque.t === 'c')
             .map(({ bloque, i }) => ({ titulo: bloque.x, numero: bloque.n || 0, nodo: nodos[i] }));
 
-        return { raiz, capitulos, limpiar, resaltar };
+        return { raiz, capitulos, limpiar, resaltar, nodos };
     }
 
     return { crear };

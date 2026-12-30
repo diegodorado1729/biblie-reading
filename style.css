@@ -493,6 +493,13 @@ section.aviso-atraso { margin-bottom: var(--space-md); }
     .dialogo__botones .boton { flex: 1 1 100%; }
 }
 
+.fila-libro { display: grid; }
+.fila-libro .franja-plan { padding-bottom: var(--space-xs); }
+.boton-texto { justify-self: start; min-height: var(--touch); margin-bottom: var(--space-sm); padding: 0 var(--space-2xs); border: 0; background: none; color: var(--color-accent); font-family: var(--font-display); font-size: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.boton-texto:hover { text-decoration-thickness: 2px; }
+.aviso-lector-libre { margin: 0; padding: var(--space-xs) var(--space-lg); background: var(--color-paper-2); }
+.lectura-libre .panel-notas { display: none; }
+
 /* avisos */
 .aviso-almacen {
     position: fixed;

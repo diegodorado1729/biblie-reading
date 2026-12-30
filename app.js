@@ -18,6 +18,13 @@ let hoyMostrado = null;
 let reprogramacion = null;
 let temporizadorMedianoche = null;
 let focoTrasDialogo = null;
+let modoLibre = null;
+let ultimoLibroId = null;
+let cerrandoPorRuta = false;
+let lugarListo = false;
+let temporizadorLugar = null;
+let fallaLugar = false;
+let lugarPendiente = null;
 
 const marca = document.getElementById('marca');
 const pantallaInicio = document.getElementById('pantallaInicio');
@@ -73,6 +80,10 @@ const cargandoLibro = document.getElementById('cargandoLibro');
 const sinLibro = document.getElementById('sinLibro');
 const textoLibro = document.getElementById('textoLibro');
 const avisoAlmacen = document.getElementById('avisoAlmacen');
+const pantallaLibros = document.getElementById('pantallaLibros');
+const tituloLibros = document.getElementById('tituloLibros');
+const listaLibros = document.getElementById('listaLibros');
+const avisoLectorLibre = document.getElementById('avisoLectorLibre');
 const fechaHoy = document.getElementById('fechaHoy');
 const avisosAtraso = document.getElementById('avisosAtraso');
 const avisoAgendaInicio = document.getElementById('avisoAgendaInicio');
@@ -117,6 +128,11 @@ function motivoDeFallo() {
 function avisarFalloDeGuardado(que) {
     const texto = `No se pudo guardar ${que}. ${motivoDeFallo()}`.trim();
 
+    if (lectorEspiritu.open && modoLibre) {
+        avisoLectorLibre.textContent = texto;
+        avisoLectorLibre.hidden = false;
+        return;
+    }
     if (lectorEspiritu.open) {
         mostrarEstadoLector(texto, true);
         return;
@@ -212,6 +228,12 @@ function tituloDeLectura(lectura) {
     if (lectura.titulo) return lectura.titulo;
     const fecha = fechaDelDia(lectura.dia);
     return fecha ? `Lectura del ${fechaCorta(fecha)}` : `Lectura del día ${lectura.dia}`;
+}
+
+const planesConLibro = () => PLANES_ENCUENTRO.filter(plan => plan.libro);
+
+function seccionDisponible(seccion) {
+    return seccion.requiereLibros ? planesConLibro().length > 0 : Boolean(seccion.disponible);
 }
 
 function planDisponible(plan) {
@@ -357,12 +379,12 @@ function renderizarInicio() {
         continuarContenido.innerHTML = plan ? filaDeContinuar(plan) : '';
         listaSecciones.innerHTML = SECCIONES.map(seccion => `
             <li>
-                <button class="franja-plan${seccion.disponible ? '' : ' plan-en-preparacion'}" type="button" data-seccion="${seccion.id}" data-foco="seccion:${seccion.id}" ${seccion.disponible ? '' : 'disabled'}>
+                <button class="franja-plan${seccionDisponible(seccion) ? '' : ' plan-en-preparacion'}" type="button" data-seccion="${seccion.id}" data-foco="seccion:${seccion.id}" ${seccionDisponible(seccion) ? '' : 'disabled'}>
                     <span class="texto-franja-plan">
                         <span class="nombre-franja-plan">${escaparHtml(seccion.titulo)}</span>
                         <span class="detalle-franja-plan">${escaparHtml(seccion.descripcion)}</span>
                     </span>
-                    <span class="meta-franja-plan"><span class="estado-franja-plan">${seccion.disponible ? 'Disponible' : 'En preparación'}</span></span>
+                    <span class="meta-franja-plan"><span class="estado-franja-plan">${seccionDisponible(seccion) ? 'Disponible' : 'En preparación'}</span></span>
                 </button>
             </li>
         `).join('');
@@ -375,10 +397,11 @@ function mostrarPantalla(nombre) {
     pantallaInicio.classList.toggle('oculto', nombre !== 'inicio');
     selectorPlanes.classList.toggle('oculto', nombre !== 'encuentro');
     pantallaApp.classList.toggle('oculto', nombre !== 'plan');
+    pantallaLibros.classList.toggle('oculto', nombre !== 'libros');
     cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
     marca.classList.toggle('oculto', nombre === 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
-    btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro');
+    btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro' && nombre !== 'libros');
     menuPlan.hidden = nombre !== 'plan';
     reprogramacion = null;
     avisoAgendaInicio.innerHTML = '';
@@ -398,6 +421,7 @@ function mostrarInicio() {
     salirDelPlan();
     renderizarInicio();
     const destino = pantallaPrevia === 'encuentro' ? listaSecciones.querySelector('button[data-seccion="encuentro"]')
+        : pantallaPrevia === 'libros' ? listaSecciones.querySelector('button[data-seccion="libros-elena-white"]')
         : pantallaPrevia === 'plan' ? continuarContenido.querySelector('button') : null;
     moverFocoTrasNavegar(destino || tituloInicio);
 }
@@ -439,6 +463,16 @@ function idDeRuta() {
     }
 }
 
+function idDeRutaLibro() {
+    const coincidencia = /^#libros\/([^/?#]+)$/.exec(location.hash);
+    if (!coincidencia) return null;
+    try {
+        return decodeURIComponent(coincidencia[1]);
+    } catch {
+        return null;
+    }
+}
+
 function limpiarHash() {
     history.replaceState(history.state, '', location.pathname + location.search);
 }
@@ -446,6 +480,12 @@ function limpiarHash() {
 function resolverRuta() {
     if (!location.hash) return { tipo: 'inicio' };
     if (location.hash === '#encuentro') return { tipo: 'encuentro' };
+    if (location.hash === '#libros') return planesConLibro().length ? { tipo: 'libros' } : { tipo: 'invalida' };
+    const idLibro = idDeRutaLibro();
+    if (idLibro !== null) {
+        const planLibro = planesConLibro().find(item => item.id === idLibro);
+        return planLibro ? { tipo: 'libro', plan: planLibro } : { tipo: 'invalida' };
+    }
     const id = idDeRuta();
     const plan = id === null ? null : PLANES_ENCUENTRO.find(item => item.id === id);
     if (plan && planDisponible(plan)) return { tipo: 'plan', plan };
@@ -453,19 +493,29 @@ function resolverRuta() {
 }
 
 function renderizarRuta() {
-    if (lectorEspiritu.open) lectorEspiritu.close();
-    [dialogoAgenda, dialogoReinicio].forEach(dialogo => { if (dialogo.open) dialogo.close(); });
-
     let ruta = resolverRuta();
     if (ruta.tipo === 'invalida') {
         limpiarHash();
         ruta = { tipo: 'inicio' };
     }
 
+    const mismoLibro = ruta.tipo === 'libro' && modoLibre === ruta.plan && lectorEspiritu.open;
+    if (modoLibre && !mismoLibro) finalizarLecturaLibre();
+    if (lectorEspiritu.open && !mismoLibro) {
+        cerrandoPorRuta = true;
+        lectorEspiritu.close();
+    }
+    [dialogoAgenda, dialogoReinicio].forEach(dialogo => { if (dialogo.open) dialogo.close(); });
+
     if (ruta.tipo === 'plan') {
         if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
     } else if (ruta.tipo === 'encuentro') {
         mostrarSelector();
+    } else if (ruta.tipo === 'libros') {
+        mostrarLibros();
+    } else if (ruta.tipo === 'libro') {
+        if (pantallaActual !== 'libros') mostrarLibros();
+        if (!mismoLibro) abrirLecturaLibre(ruta.plan);
     } else {
         mostrarInicio();
     }
@@ -756,6 +806,7 @@ pantallaApp.addEventListener('click', evento => {
     actualizarNotas();
     nuevaNota.value = Almacen.leerBorrador(referenciaActualLector);
     fallaBorrador = false;
+    configurarLectorLibre(false);
     prepararLibro(false);
     lectorEspiritu.showModal();
     history.pushState({ interno: true, lector: true }, '');
@@ -769,6 +820,11 @@ let inicioLectura = null;
 let lectorMovido = false;
 
 function mostrarNotas(visibles) {
+    if (modoLibre) {
+        panelNotas.hidden = true;
+        botonNotas.setAttribute('aria-expanded', 'false');
+        return;
+    }
     panelNotas.hidden = vistaActual ? !visibles : false;
     botonNotas.setAttribute('aria-expanded', String(!panelNotas.hidden));
 }
@@ -854,6 +910,11 @@ let cuadroCapitulo = 0;
 contenidoLector.addEventListener('scroll', () => {
     cancelAnimationFrame(cuadroCapitulo);
     cuadroCapitulo = requestAnimationFrame(actualizarCapitulo);
+    if (modoLibre && lugarListo) {
+        medirLugar();
+        clearTimeout(temporizadorLugar);
+        temporizadorLugar = setTimeout(guardarLugar, 300);
+    }
 }, { passive: true });
 ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(tipo =>
     contenidoLector.addEventListener(tipo, () => { lectorMovido = true; }, { passive: true }));
@@ -889,6 +950,21 @@ lectorEspiritu.addEventListener('click', evento => {
 });
 
 lectorEspiritu.addEventListener('close', () => {
+    if (cerrandoPorRuta) {
+        cerrandoPorRuta = false;
+        return;
+    }
+    if (modoLibre) {
+        const planCerrado = modoLibre;
+        finalizarLecturaLibre();
+        if (cerrandoPorAtras) {
+            cerrandoPorAtras = false;
+        } else {
+            ultimoLibroId = planCerrado.id;
+            volverA('#libros');
+        }
+        return;
+    }
     if (cerrandoPorAtras) {
         cerrandoPorAtras = false;
         return;
@@ -1043,6 +1119,163 @@ listaNotas.addEventListener('click', evento => {
     actualizarNotas();
 });
 
+/* ===== Libros: lista y lectura libre ===== */
+
+function configurarLectorLibre(libre) {
+    lectorEspiritu.classList.toggle('lectura-libre', libre);
+    botonNotas.hidden = libre;
+    irALectura.hidden = libre;
+    avisoLectorLibre.hidden = true;
+    avisoLectorLibre.textContent = '';
+}
+
+function dibujarLibros() {
+    listaLibros.innerHTML = planesConLibro().map(plan => {
+        const lugar = Almacen.leerLugarLibro(plan.id);
+        const detalle = lugar
+            ? `Libro completo${lugar.capitulo ? ' · ' + escaparHtml(lugar.capitulo) : ''}`
+            : 'Libro completo';
+        return `
+            <li class="fila-libro">
+                <button class="franja-plan" type="button" data-libro="${escaparHtml(plan.id)}" data-foco="libro:${escaparHtml(plan.id)}">
+                    <span class="texto-franja-plan">
+                        <span class="nombre-franja-plan">${escaparHtml(plan.titulo)}</span>
+                        <span class="detalle-franja-plan">${detalle}</span>
+                    </span>
+                    <span class="meta-franja-plan"><span class="estado-franja-plan">${lugar ? 'Seguir leyendo' : 'Leer'}</span></span>
+                </button>
+                ${lugar ? `<button class="boton-texto" type="button" data-libro-inicio="${escaparHtml(plan.id)}" data-foco="libro-inicio:${escaparHtml(plan.id)}">Empezar desde el principio<span class="visually-hidden"> ${escaparHtml(plan.titulo)}</span></button>` : ''}
+            </li>
+        `;
+    }).join('');
+}
+
+function renderizarLibros() {
+    redibujarConFoco(listaLibros, dibujarLibros);
+}
+
+function mostrarLibros() {
+    mostrarPantalla('libros');
+    salirDelPlan();
+    renderizarLibros();
+    moverFocoTrasNavegar(listaLibros.querySelector(`button[data-libro="${CSS.escape(String(ultimoLibroId))}"]`) || tituloLibros);
+}
+
+// Índice del bloque que contiene el borde superior de la lectura (el último que empieza a esa altura o antes).
+function bloqueVisible() {
+    const nodos = vistaActual.nodos;
+    const limite = contenidoLector.getBoundingClientRect().top + 13;
+    let desde = 0;
+    let hasta = nodos.length - 1;
+    while (desde < hasta) {
+        const medio = (desde + hasta + 1) >> 1;
+        if (nodos[medio].getBoundingClientRect().top <= limite) desde = medio;
+        else hasta = medio - 1;
+    }
+    return desde;
+}
+
+// Mide el lugar mientras el lector esta abierto (con el dialogo cerrado no hay layout) y lo deja pendiente.
+function medirLugar() {
+    if (!modoLibre || !vistaActual || !lugarListo || !lectorEspiritu.open) return;
+    const opcion = selectorCapitulo.selectedOptions[0];
+    lugarPendiente = { bloque: bloqueVisible(), capitulo: opcion ? opcion.textContent : '' };
+}
+
+function guardarLugar() {
+    clearTimeout(temporizadorLugar);
+    if (!modoLibre || !lugarPendiente) return;
+    const lugar = lugarPendiente;
+    lugarPendiente = null;
+    const guardado = Almacen.guardarLugarLibro(modoLibre.id, lugar);
+    if (guardado) {
+        fallaLugar = false;
+    } else if (!fallaLugar) {
+        fallaLugar = true;
+        avisarFalloDeGuardado('el lugar donde quedaste');
+    }
+}
+
+function finalizarLecturaLibre() {
+    medirLugar();
+    guardarLugar();
+    clearTimeout(temporizadorLugar);
+    modoLibre = null;
+    lugarListo = false;
+    vistaActual = null;
+    configurarLectorLibre(false);
+}
+
+async function abrirLecturaLibre(plan) {
+    const vigente = () => lectorEspiritu.open && modoLibre === plan;
+    modoLibre = plan;
+    ultimoLibroId = plan.id;
+    lugarListo = false;
+    lugarPendiente = null;
+    fallaLugar = false;
+    referenciaActualLector = '';
+    tituloLector.textContent = plan.titulo;
+    referenciaLector.textContent = 'Libro completo';
+    mostrarEstadoLector('');
+    configurarLectorLibre(true);
+    prepararLibro(false);
+    sinLibro.hidden = true;
+    cargandoLibro.textContent = 'Abriendo el libro…';
+    cargandoLibro.hidden = false;
+    lectorEspiritu.showModal();
+    cuerpoLector.scrollTop = 0;
+
+    let libro;
+    try {
+        libro = await Libros.cargar(plan.id);
+    } catch {
+        if (vigente()) cargandoLibro.textContent = 'No se pudo abrir el libro.';
+        return;
+    }
+    if (!vigente()) return;
+
+    vistasLibro[plan.id] = vistasLibro[plan.id] || VistaLibro.crear(libro);
+    vistaActual = vistasLibro[plan.id];
+    vistaActual.limpiar();
+    inicioLectura = null;
+    textoLibro.replaceChildren(vistaActual.raiz);
+    selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
+        `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
+    prepararLibro(true);
+    lectorMovido = false;
+
+    const lugar = Almacen.leerLugarLibro(plan.id);
+    const nodoLugar = lugar ? vistaActual.nodos[Math.min(lugar.bloque, vistaActual.nodos.length - 1)] : null;
+    const irAlLugar = () => {
+        if (nodoLugar) {
+            desplazarLibro(nodoLugar);
+        } else {
+            contenidoLector.scrollTop = 0;
+            actualizarCapitulo();
+        }
+    };
+    irAlLugar();
+    // Las fuentes pueden terminar de cargar después y correr el texto: se vuelve a anclar si todavía no leíste.
+    if (document.fonts) document.fonts.ready.then(() => { if (vigente() && !lectorMovido) irAlLugar(); });
+    lugarListo = true;
+    medirLugar();
+    temporizadorLugar = setTimeout(guardarLugar, 300);
+}
+
+listaLibros.addEventListener('click', evento => {
+    const inicio = evento.target.closest('button[data-libro-inicio]');
+    if (inicio) {
+        if (!Almacen.borrarLugarLibro(inicio.dataset.libroInicio)) {
+            avisarFalloDeGuardado('el lugar donde quedaste');
+            return;
+        }
+        navegarA(`#libros/${encodeURIComponent(inicio.dataset.libroInicio)}`);
+        return;
+    }
+    const boton = evento.target.closest('button[data-libro]');
+    if (boton) navegarA(`#libros/${encodeURIComponent(boton.dataset.libro)}`);
+});
+
 function irAlPlan(id) {
     navegarA(`#plan/${encodeURIComponent(id)}`);
 }
@@ -1061,7 +1294,7 @@ listaSecciones.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-seccion]');
     if (!boton || boton.disabled) return;
     const seccion = SECCIONES.find(item => item.id === boton.dataset.seccion);
-    if (seccion && seccion.disponible && seccion.ruta) navegarA(seccion.ruta);
+    if (seccion && seccionDisponible(seccion) && seccion.ruta) navegarA(seccion.ruta);
 });
 
 btnVolverPlanes.addEventListener('click', () => volverA('#encuentro'));
@@ -1128,8 +1361,10 @@ window.addEventListener('storage', evento => {
         refrescarPlan();
     } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
         if (pantallaActual === 'inicio') renderizarInicio();
+        else if (pantallaActual === 'libros') renderizarLibros();
         else renderizarPlanes();
     }
+    if (!planActual && pantallaActual === 'libros' && (clave === null || /^lugarLibro:/.test(clave))) renderizarLibros();
     if (lectorEspiritu.open && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
         actualizarNotas();
     }
@@ -1141,6 +1376,7 @@ window.addEventListener('pageshow', evento => {
     if (!evento.persisted || planActual) return;
     if (pantallaActual === 'inicio') renderizarInicio();
     else if (pantallaActual === 'encuentro') renderizarPlanes();
+    else if (pantallaActual === 'libros') renderizarLibros();
 });
 
 /* ===== Fechas, atraso y reinicio ===== */
