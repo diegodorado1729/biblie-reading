@@ -8,6 +8,7 @@
     <meta name="description" content="Planes de lectura bíblica y de Elena de White para seguir tu progreso día a día.">
     <script src="agenda.js"></script>
     <script src="almacen.js"></script>
+    <script src="respaldo.js"></script>
     <script src="tema.js"></script>
     <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
@@ -45,6 +46,15 @@
                         <p class="menu-subtitulo">Este plan</p>
                         <button id="btnFechasPlan" class="boton" type="button">Elegir fechas</button>
                         <button id="btnReiniciar" class="boton" type="button">Reiniciar progreso</button>
+                    </div>
+                    <div class="menu-campo menu-respaldo">
+                        <p class="menu-subtitulo">Respaldo</p>
+                        <button id="btnExportar" class="boton" type="button">Exportar respaldo</button>
+                        <button id="btnImportar" class="boton" type="button">Importar respaldo</button>
+                        <input id="archivoRespaldo" type="file" accept=".json,application/json" hidden>
+                        <p class="menu-nota">El archivo incluye tus notas personales: guardalo en un lugar privado.</p>
+                        <p id="ultimoRespaldo" class="menu-nota"></p>
+                        <p id="estadoRespaldo" class="menu-nota" role="status" aria-live="polite"></p>
                     </div>
                     <p class="menu-aviso">Tu progreso y tus notas se guardan solo en este navegador. Si borrás sus datos, se pierden.</p>
                 </div>
@@ -203,6 +213,17 @@
         </div>
     </dialog>
 
+    <dialog id="dialogoImportar" class="dialogo dialogo--importar" aria-labelledby="tituloImportar">
+        <h2 id="tituloImportar">Importar respaldo</h2>
+        <div id="cuerpoImportar"></div>
+        <p id="avisoImportar" class="dialogo__error" role="alert" hidden></p>
+        <div class="dialogo__botones">
+            <button id="cancelarImportar" class="boton" type="button" autofocus>Cancelar</button>
+            <button id="exportarAntes" class="boton" type="button" hidden>Exportar lo actual</button>
+            <button id="confirmarImportar" class="boton boton--principal" type="button">Importar</button>
+        </div>
+    </dialog>
+
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>
 
     <script src="secciones.js"></script>
@@ -211,6 +232,7 @@
     <script src="planes/profetas-reyes.js"></script>
     <script src="lector.js"></script>
     <script src="app.js"></script>
+    <script src="respaldo-ui.js"></script>
 </body>
 
 </html>

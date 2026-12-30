@@ -266,6 +266,76 @@ const Almacen = (function () {
         }
     }
 
+    // Valores en texto de las claves que acepta "permitida". Para exportar e importar respaldos.
+    function volcar(permitida) {
+        const area = almacenamiento();
+        const volcado = {};
+        if (!area) return volcado;
+        try {
+            for (let i = 0; i < area.length; i++) {
+                const clave = area.key(i);
+                if (permitida(clave)) volcado[clave] = area.getItem(clave);
+            }
+        } catch (error) {
+            return {};
+        }
+        return volcado;
+    }
+
+    // Aplica [clave, texto | null] de una vez. Si algo falla, deja todo como estaba.
+    // "esValido" decide si el valor que se va a pisar está dañado y hay que copiarlo a ":corrupto".
+    function aplicarCambios(cambios, esValido) {
+        ultimoError = null;
+        const area = almacenamiento();
+        if (!area) {
+            ultimoError = 'bloqueado';
+            return false;
+        }
+        const lista = [];
+        cambios.forEach(([clave, texto]) => {
+            const previo = leerTexto(clave);
+            if (previo !== null && !esValido(clave, previo)) lista.push([clave + SUFIJO_CORRUPTO, previo]);
+            lista.push([clave, texto]);
+        });
+        // Primero los borrados: liberan lugar para las escrituras.
+        lista.sort((a, b) => (a[1] === null ? 0 : 1) - (b[1] === null ? 0 : 1));
+        const previos = lista.map(([clave]) => [clave, leerTexto(clave)]);
+        try {
+            lista.forEach(([clave, texto]) => {
+                if (texto === null) area.removeItem(clave);
+                else area.setItem(clave, texto);
+            });
+            return true;
+        } catch (error) {
+            ultimoError = clasificarError(error);
+            // Se vacían las claves tocadas antes de reponerlas, para que la restauración entre en la cuota.
+            try {
+                previos.forEach(([clave]) => area.removeItem(clave));
+            } catch (otro) { /* se intenta reponer igual */ }
+            previos.forEach(([clave, texto]) => {
+                if (texto === null) return;
+                try {
+                    area.setItem(clave, texto);
+                } catch (otro) {
+                    ultimoError = 'restauracion';
+                }
+            });
+            return false;
+        }
+    }
+
+    const CLAVE_ULTIMO_RESPALDO = 'ultimoRespaldo';
+
+    function leerUltimoRespaldo() {
+        const texto = leerTexto(CLAVE_ULTIMO_RESPALDO);
+        return texto && Number.isFinite(Date.parse(texto)) ? texto : null;
+    }
+
+    function guardarUltimoRespaldo(instante) {
+        ultimoError = null;
+        return escribirTexto(CLAVE_ULTIMO_RESPALDO, instante.toISOString());
+    }
+
     function leerPreferencia(clave) {
         return leerTexto(clave);
     }
@@ -277,6 +347,11 @@ const Almacen = (function () {
 
     return {
         CLAVE_ULTIMO_PLAN,
+        CLAVE_ULTIMO_RESPALDO,
+        volcar,
+        aplicarCambios,
+        leerUltimoRespaldo,
+        guardarUltimoRespaldo,
         claveProgreso,
         claveAgenda,
         leerAgenda,

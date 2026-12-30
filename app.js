@@ -505,7 +505,7 @@ function renderizarRuta() {
         cerrandoPorRuta = true;
         lectorEspiritu.close();
     }
-    [dialogoAgenda, dialogoReinicio].forEach(dialogo => { if (dialogo.open) dialogo.close(); });
+    document.querySelectorAll('dialog.dialogo[open]').forEach(dialogo => dialogo.close());
 
     if (ruta.tipo === 'plan') {
         if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
@@ -1331,7 +1331,7 @@ btnConfig.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', evento => {
-    if (evento.key !== 'Escape' || lectorEspiritu.open || dialogoAgenda.open || dialogoReinicio.open) return;
+    if (evento.key !== 'Escape' || lectorEspiritu.open || document.querySelector('dialog.dialogo[open]')) return;
     if (!menuConfig.classList.contains('activo')) return;
     cerrarMenuConfig();
     btnConfig.focus();

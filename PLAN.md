@@ -196,6 +196,58 @@ Verificar con reloj simulado
 7. En el sitio publicado no hay libros: la sección dice "En preparación" y `#libros` vuelve a la portada. `armar-sitio.sh` sigue excluyendo `libros/`.
 8. Verificar todo eso sobre la carpeta publicable, y que git no rastree `libros/`.
 
+## Fase 9 — Respaldo
+
+1. En Ajustes: "Exportar respaldo" e "Importar respaldo".
+2. Archivo JSON: `{ app: "biblie-reading", v: 1, exportado, datos }`. Nombre: `anio-biblico-respaldo-AAAA-MM-DD.json`.
+3. Incluye progreso, `cambiosProgreso`, agenda, reinicio, notas, borradores, resaltados, lugar en los libros, último plan y preferencias. Usar una lista de claves permitidas; no copiar las `:corrupto` ni claves ajenas.
+4. Exportar descarga el archivo. Si el navegador es móvil y permite compartir archivos, usar `navigator.share`. Avisar que contiene las notas personales. Mostrar la fecha del último respaldo.
+5. Importar: validar todo antes de escribir (formato, versión, tamaño, tipos, agendas). Nunca insertar contenido del archivo con `innerHTML`. Mostrar un resumen por plan y elegir entre:
+   - Combinar (por defecto): por día gana el cambio más reciente; si alguno no tiene fecha, vale la marca de leída. Una marca fechada antes de un reinicio más nuevo no vuelve. Las notas se unen sin duplicar. Si hay dos agendas distintas, preguntar cuál usar. Las preferencias y los borradores actuales se conservan.
+   - Reemplazar: pide confirmación y ofrece exportar antes lo actual.
+6. Todo o nada: si falla una escritura, restaurar lo anterior y avisar.
+7. Probar: ida y vuelta idéntica, importar dos veces da lo mismo, archivo roto, ajeno, enorme y de versión futura, falla de cuota, HTML dentro de una nota, y datos de `556bde2`.
+
+## Fase 10 — Lector integrado
+
+1. El lector deja de ser `<dialog>` y pasa a ser una pantalla. Rutas: `#plan/<id>/leer/<dia>` y `#libros/<id>`. Mantener las reglas de volver; una ruta inválida va al plan. Eliminar el `pushState` especial del lector.
+2. Desde 900px: lector a un costado con cerca del 70% del ancho y panel lateral fijo con la lectura: fecha, día, título, referencia bíblica, referencia del libro, casilla "Marcar como leída" y notas.
+3. Menos de 900px: franja fija arriba con fecha, título corto y casilla; el lector debajo ocupa el resto. Un toque en la franja despliega referencias y notas.
+4. En el celular, el lector ocupa al menos el 70% del alto con letra Normal. Usar `dvh` y safe-area. El teclado virtual no debe tapar la nota.
+5. Repetir "Marcar como leída" al final del texto resaltado. Las dos casillas y la tabla del plan quedan sincronizadas. Al marcar no saltar de pantalla: ofrecer Deshacer y "Volver al plan".
+6. Conservar resaltado del día, "Ir a mi lectura", capítulos, tamaño de letra, notas, borradores y lugar recordado.
+7. En lectura libre no hay panel ni casilla: el lector ocupa todo.
+8. Sin libro (sitio publicado): no dejar un lector vacío. Mostrar referencias, casilla, el aviso actual y las notas en una sola columna.
+9. Al volver al plan, conservar la semana y el foco en la lectura que se abrió.
+10. Probar 320, 390, 768, 900 y 1280px, celular horizontal, letra Enorme, ambos temas, teclado, recarga, Atrás y Adelante, y dos pestañas. Repetir sobre la carpeta publicable.
+
+## Fase 11 — Portada y movimiento
+
+**Paso 1, imágenes (hacer y frenar):**
+- Buscar 3 candidatas por sección en Wikimedia Commons, solo de dominio público, CC0 o CC BY. Verificar la licencia en la página de cada archivo.
+- Plan Encuentro: Biblia abierta con luz de mañana, o un camino. Escuela Sabática: grupo estudiando, sin rostros reconocibles. Biblia: manuscrito o pergamino antiguo. Libros de Elena de White: estante de libros antiguos.
+- Sin logos, texto legible ajeno ni marcas de agua.
+- Armar `_archivo/capturas/candidatas.html` con miniaturas, autor, licencia y enlace. No integrar ninguna hasta que Diego elija.
+
+**Paso 2, tarjetas (después de la elección):**
+- Grilla de 2x2 en escritorio y una columna en celular, con altura estable.
+- Frente: imagen, título y estado. Dorso: descripción breve y "Entrar" o "En preparación".
+- Con cursor o foco de teclado gira en 3D en unos 500ms, sin parpadeo en los bordes: el área sensible no gira. En pantallas táctiles no gira: título y descripción fijos, y un toque entra.
+- Las secciones en preparación también giran, pero no se abren.
+- Mismo tratamiento de color en las cuatro imágenes y contraste del texto de al menos 4.5:1 sobre la imagen real.
+- Archivos locales WebP en dos tamaños, hasta 120 KB cada uno, con alto y ancho definidos. Créditos en la página. Sumarlos a `armar-sitio.sh`.
+- "Continuar tu lectura" y el aviso de atraso siguen arriba de las tarjetas.
+
+**Paso 3, movimiento en toda la web:**
+- Tokens de duración y curva. Entre 120 y 300ms; el giro es la excepción. Solo `transform` y `opacity`. Sin librerías.
+- Botones y filas responden a cursor, foco y presión. La casilla dibuja su tilde. La barra y el contador avanzan. Ajustes, avisos y diálogos entran y salen. Las pantallas cambian con una transición breve (View Transitions si existe; si no, sin animación).
+- Al completar una semana o un plan, una celebración corta y discreta.
+- El texto del lector no se anima. Nada se mueve en bucle ni demora una acción.
+- Ajuste "Animaciones": Según el sistema / Reducidas. Respetar `prefers-reduced-motion`: sin giro, la tarjeta muestra la descripción fija.
+- Probar clics rápidos durante una animación, foco, ausencia de saltos de diseño y fluidez con el procesador limitado 4x.
+
+Actualizar las pruebas del lector, listar las aserciones que cambien y por qué, y renovar las capturas.
+
 Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
 
 ## Después de v0
