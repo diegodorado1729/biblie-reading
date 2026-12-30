@@ -24,7 +24,9 @@
         return elementoNuevo;
     }
 
-    const fechaDeInstante = iso => fechaCorta(Agenda.hoyLocal(new Date(iso)));
+    // En un respaldo el año importa: se muestra siempre.
+    const fechaConAnio = fecha => Agenda.formatoCorto(fecha, null);
+    const fechaDeInstante = iso => fechaConAnio(Agenda.hoyLocal(new Date(iso)));
     const volcadoActual = () => Almacen.volcar(Respaldo.esPermitida);
 
     function mostrarUltimo() {
@@ -122,7 +124,7 @@
         const agenda = JSON.parse(datos[`agenda:${planId}`]);
         const fin = Object.values(agenda.fechas).sort().pop();
         const ritmo = agenda.ritmo === 'habiles' ? 'lunes a viernes' : 'todos los días';
-        return `inicio ${fechaCorta(agenda.inicio)}, ${ritmo}${fin ? `, fin ${fechaCorta(fin)}` : ''}`;
+        return `inicio ${fechaConAnio(agenda.inicio)}, ${ritmo}${fin ? `, fin ${fechaConAnio(fin)}` : ''}`;
     }
 
     function dibujar() {

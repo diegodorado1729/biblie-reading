@@ -609,6 +609,7 @@ section.aviso-atraso { margin-bottom: var(--space-md); }
 .lector__referencias li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); min-height: var(--touch); }
 .lector__referencias .rotulo { display: inline; margin: 0; }
 .referencia-lector { color: var(--color-ink); font-family: var(--font-display); font-weight: 600; font-variation-settings: "opsz" 12; }
+.lector__detalle .panel-notas { padding-inline: var(--space-md); }
 .sin-libro { margin: var(--space-sm) var(--space-md) 0; max-width: 46ch; color: var(--color-ink); }
 
 .lector__principal { grid-area: cuerpo; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -620,7 +621,6 @@ section.aviso-atraso { margin-bottom: var(--space-md); }
 .sin-texto .lector__detalle { display: block; align-self: stretch; border-bottom: 0; }
 .sin-texto .lector__principal, .sin-texto .lector__desplegar { display: none; }
 .sin-texto .lector__detalle { padding-inline: max(0px, (100% - 48rem) / 2); }
-.sin-texto .sin-libro { margin-top: var(--space-sm); padding-inline: var(--space-md); }
 
 /* Lectura libre: sin panel ni casilla. */
 .lectura-libre .lector__detalle { display: none; }
@@ -642,13 +642,12 @@ section.aviso-atraso { margin-bottom: var(--space-md); }
     .lector__detalle > .lectura-casilla .lectura-casilla__corta { display: none; }
     .lector__principal { grid-area: principal; }
     .lector__detalle .editor-nota { flex-direction: column; }
-    .lector__detalle .panel-notas { padding-inline: var(--space-md); }
     .aviso-marca { grid-area: aviso; border-right: var(--rule-hair) solid var(--color-ink); }
 
     .sin-texto, .lectura-libre { grid-template-columns: minmax(0, 1fr); }
     .sin-texto { grid-template-areas: "franja" "detalle" "aviso"; grid-template-rows: auto minmax(0, 1fr) auto; }
     .sin-texto .lector__franja, .lectura-libre .lector__franja { border-right: 0; }
-    .sin-texto .lector__franja { padding-inline: max(var(--space-md), (100% - 48rem) / 2); }
+    .sin-texto .lector__franja { padding-inline: calc(max(0px, (100% - 48rem) / 2) + var(--space-md)); }
     .sin-texto .lector__detalle, .sin-texto .aviso-marca { border-right: 0; }
     .lectura-libre { grid-template-areas: "franja" "principal"; grid-template-rows: auto minmax(0, 1fr); }
     .lectura-libre .lector__franja { flex-direction: row; align-items: center; padding-block: var(--space-2xs); border-bottom: var(--rule-heavy) solid var(--color-ink); }
