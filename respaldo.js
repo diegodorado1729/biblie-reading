@@ -48,7 +48,8 @@ const Respaldo = (function () {
         { patron: /^tamanoLetraPreferido$/, tipo: 'preferencia', valido: unoDe(['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme']) },
         { patron: /^escalaTextoLector$/, tipo: 'preferencia', valido: texto => /^\d{1,3}$/.test(texto) },
         { patron: /^temaOscuroLector$/, tipo: 'preferencia', valido: unoDe(['true', 'false']) },
-        { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro']) }
+        { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro']) },
+        { patron: /^animacionesApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'reducidas']) }
     ];
 
     function reglaDe(clave) {

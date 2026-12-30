@@ -4,10 +4,15 @@ const Apariencia = (function () {
     const CLAVE_TEMA = 'temaApp';
     const CLAVE_TEMA_LECTOR = 'temaOscuroLector';
     const CLAVE_TAMANO = 'tamanoLetraPreferido';
+    const CLAVE_ANIMACIONES = 'animacionesApp';
     const TEMAS = ['sistema', 'claro', 'oscuro'];
+    const ANIMACIONES = ['sistema', 'reducidas'];
     const TAMANOS = ['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme'];
     const consultaOscuro = typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    const consultaMovimiento = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
         : null;
     let temaElegido = 'sistema';
 
@@ -40,7 +45,22 @@ const Apariencia = (function () {
         if (valido !== 'normal') raiz.classList.add(`texto-${valido}`);
     }
 
+    function animacionesGuardadas() {
+        const guardado = Almacen.leerPreferencia(CLAVE_ANIMACIONES);
+        return ANIMACIONES.includes(guardado) ? guardado : 'sistema';
+    }
+
+    function aplicarAnimaciones(valor) {
+        document.documentElement.classList.toggle('movimiento-reducido', valor === 'reducidas');
+    }
+
+    function movimientoReducido() {
+        return document.documentElement.classList.contains('movimiento-reducido')
+            || Boolean(consultaMovimiento && consultaMovimiento.matches);
+    }
+
     function reaplicar() {
+        aplicarAnimaciones(animacionesGuardadas());
         aplicarTema(temaGuardado());
         aplicarTamano(tamanoGuardado());
     }
@@ -60,6 +80,10 @@ const Apariencia = (function () {
         CLAVE_TEMA,
         CLAVE_TAMANO,
         CLAVE_TEMA_LECTOR,
+        CLAVE_ANIMACIONES,
+        aplicarAnimaciones,
+        animacionesGuardadas,
+        movimientoReducido,
         aplicarTema,
         aplicarTamano,
         reaplicar,

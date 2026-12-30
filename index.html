@@ -42,6 +42,13 @@
                             <option value="oscuro">Oscuro</option>
                         </select>
                     </div>
+                    <div class="menu-campo">
+                        <label for="selectorAnimaciones">Animaciones</label>
+                        <select id="selectorAnimaciones">
+                            <option value="sistema" selected>Según el sistema</option>
+                            <option value="reducidas">Reducidas</option>
+                        </select>
+                    </div>
                     <div id="menuPlan" class="menu-campo menu-plan" hidden>
                         <p class="menu-subtitulo">Este plan</p>
                         <button id="btnFechasPlan" class="boton" type="button">Elegir fechas</button>
@@ -63,7 +70,7 @@
         <div id="cabeceraPlan" class="contenedor barra__plan oculto">
             <h1 id="tituloPlan" class="barra__titulo" tabindex="-1"></h1>
             <p class="barra__cuenta"><span id="porcentajeTexto" class="num"></span></p>
-            <progress id="barraProgreso" value="0" max="100" aria-label="Progreso del plan"></progress>
+            <div id="barraProgreso" class="progreso" role="progressbar" aria-label="Progreso del plan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
         </div>
     </header>
 
@@ -167,7 +174,7 @@
                     <h1 id="tituloLector" tabindex="-1">Lectura</h1>
                 </div>
                 <button id="botonNotas" class="lector__desplegar" type="button" aria-expanded="false" aria-controls="detalleLectura">Notas</button>
-                <label id="etiquetaCasilla" class="lectura-casilla"><input id="casillaLector" type="checkbox"><span class="lectura-casilla__larga">Marcar como leída</span><span class="lectura-casilla__corta">Leída</span></label>
+                <label id="etiquetaCasilla" class="lectura-casilla"><span class="casilla"><input id="casillaLector" type="checkbox"><span class="casilla__tilde" aria-hidden="true"></span></span><span class="lectura-casilla__larga">Marcar como leída</span><span class="lectura-casilla__corta">Leída</span></label>
             </header>
 
             <div id="detalleLectura" class="lector__detalle">
@@ -240,6 +247,8 @@
     </dialog>
 
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>
+
+    <div id="celebracion" class="celebracion" role="status" aria-live="polite"></div>
 
     <script src="secciones.js"></script>
     <script src="planes.js"></script>

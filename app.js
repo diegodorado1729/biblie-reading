@@ -1,4 +1,5 @@
 const DIAS_POR_PAGINA = 7;
+const selectorAnimaciones = document.getElementById('selectorAnimaciones');
 const CLAVE_ESCALA_LECTOR = 'escalaTextoLector';
 let planActual = null;
 let planAnual = [];
@@ -77,6 +78,7 @@ const lectorReferencias = document.getElementById('lectorReferencias');
 const referenciaBiblia = document.getElementById('referenciaBiblia');
 const itemLibro = document.getElementById('itemLibro');
 const avisoMarca = document.getElementById('avisoMarca');
+const celebracion = document.getElementById('celebracion');
 const pantallaAncha = window.matchMedia('(min-width: 900px)');
 const nuevaNota = document.getElementById('nuevaNota');
 const listaNotas = document.getElementById('listaNotas');
@@ -310,7 +312,7 @@ function dibujarPlanes() {
 
 function ocultarDeshacer() {
     ultimaMarca = null;
-    avisoDeshacer.innerHTML = '';
+    retirarAviso(avisoDeshacer);
 }
 
 function moverFocoTrasNavegar(destino) {
@@ -444,6 +446,7 @@ function mostrarPantalla(nombre) {
     lectorEspiritu.classList.toggle('oculto', nombre !== 'lector');
     document.getElementById('barra').classList.toggle('oculto', nombre === 'lector');
     if (nombre === 'lector') cerrarMenuConfig();
+    if (nombre !== 'plan' && nombre !== 'lector') ocultarCelebracion();
     cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
     marca.classList.toggle('oculto', nombre === 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
@@ -611,6 +614,38 @@ function renderizarRuta() {
     rutaInicial = false;
 }
 
+let transicionPantalla = null;
+
+// Cambio de pantalla con fundido breve. El lector queda afuera: su texto no se anima.
+function cambiarDeRuta() {
+    const haciaLector = /^#(plan\/[^/]+\/leer|libros\/)/.test(location.hash);
+    if (rutaInicial || !document.startViewTransition || Apariencia.movimientoReducido()
+        || haciaLector || pantallaActual === 'lector') {
+        renderizarRuta();
+        return;
+    }
+    const transicion = document.startViewTransition(renderizarRuta);
+    transicionPantalla = transicion;
+    // Una transición que otra reemplaza rechaza sus promesas; la pantalla se dibuja igual.
+    transicion.ready.catch(() => {});
+    transicion.finished.catch(() => {}).then(() => {
+        if (transicionPantalla === transicion) transicionPantalla = null;
+    });
+}
+
+// Durante la transición el navegador no entrega el puntero a lo que se está fundiendo: el clic llega
+// al documento. Se corta la transición y se le da el clic al control que está debajo, para no perderlo.
+document.addEventListener('click', evento => {
+    const transicion = transicionPantalla;
+    if (!transicion || evento.target !== document.documentElement) return;
+    const { clientX, clientY } = evento;
+    transicion.skipTransition();
+    transicion.finished.catch(() => {}).then(() => {
+        const control = document.elementFromPoint(clientX, clientY)?.closest('button, a[href], label, input, summary');
+        if (control) control.click();
+    });
+}, true);
+
 // Avanza a otra pantalla guardando de dónde viene, para que "volver" sepa si puede usar Atrás.
 function navegarA(hash) {
     const origen = location.hash;
@@ -627,7 +662,7 @@ function volverA(destino) {
         return;
     }
     history.replaceState(estado, '', location.pathname + location.search + destino);
-    renderizarRuta();
+    cambiarDeRuta();
 }
 
 function totalSemanas() {
@@ -657,8 +692,55 @@ function actualizarProgreso() {
         ? Math.floor((diasCompletados / planAnual.length) * 100)
         : 0;
 
-    barraProgreso.value = porcentaje;
-    porcentajeTexto.textContent = `${porcentaje}% (${diasCompletados} / ${planAnual.length})`;
+    const texto = `${porcentaje}% (${diasCompletados} / ${planAnual.length})`;
+    const mismoPlan = barraProgreso.dataset.plan === planActual.id;
+    const avanza = mismoPlan && porcentajeTexto.textContent !== texto;
+
+    // Al cambiar de plan la barra se coloca sin recorrer la distancia desde el plan anterior.
+    barraProgreso.classList.toggle('sin-transicion', !mismoPlan);
+    barraProgreso.dataset.plan = planActual.id;
+    barraProgreso.setAttribute('aria-valuenow', porcentaje);
+    barraProgreso.firstElementChild.style.transform = `scaleX(${porcentaje / 100})`;
+    porcentajeTexto.textContent = texto;
+
+    if (avanza && porcentajeTexto.animate && !Apariencia.movimientoReducido()) {
+        porcentajeTexto.animate([{ opacity: 0, transform: 'translateY(0.4em)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    }
+}
+
+// El aviso se desvanece antes de quitarse. Queda inerte en el acto, así nadie puede pulsarlo mientras sale.
+function retirarAviso(contenedor) {
+    const caja = contenedor.firstElementChild;
+    if (!caja || Apariencia.movimientoReducido() || !caja.animate || !caja.getClientRects().length) {
+        contenedor.replaceChildren();
+        return;
+    }
+    caja.inert = true;
+    const salida = caja.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+    salida.finished.then(() => caja.remove(), () => caja.remove());
+}
+
+let finCelebracion = null;
+
+function ocultarCelebracion() {
+    clearTimeout(finCelebracion);
+    retirarAviso(celebracion);
+}
+
+// Semana o plan que la marca de este día acaba de completar.
+function celebrarSiCompleta(dia) {
+    const progreso = progresoActual();
+    const hecha = lectura => progreso[lectura.dia] === true;
+    const semana = semanaDelDia(dia);
+    const inicio = semana * DIAS_POR_PAGINA;
+    let mensaje = '';
+    if (planAnual.every(hecha)) mensaje = '¡Completaste el plan!';
+    else if (planAnual.slice(inicio, inicio + DIAS_POR_PAGINA).every(hecha)) mensaje = `¡Completaste la semana ${semana + 1}!`;
+    if (!mensaje) return;
+
+    clearTimeout(finCelebracion);
+    celebracion.innerHTML = `<p class="celebracion__caja">${mensaje}</p>`;
+    finCelebracion = setTimeout(ocultarCelebracion, 3000);
 }
 
 function actualizarProxima() {
@@ -751,7 +833,7 @@ function cargarLecturas() {
         return `
             <div class="dia-lectura${completado ? ' completado' : ''}${clasesDeFila(lectura.dia, completado)}" id="fila-${lectura.dia}">
                 <div class="celda-dia">
-                    <input type="checkbox" id="dia${lectura.dia}" data-dia="${lectura.dia}" ${completado ? 'checked' : ''}>
+                    <span class="casilla"><input type="checkbox" id="dia${lectura.dia}" data-dia="${lectura.dia}" ${completado ? 'checked' : ''}><span class="casilla__tilde" aria-hidden="true"></span></span>
                     <label for="dia${lectura.dia}">${etiquetaDeFila(lectura.dia, completado)}</label>
                 </div>
                 <div class="celda${lectura.lecturabiblica ? '' : ' celda--vacia'}">
@@ -827,6 +909,8 @@ contenedorLecturas.addEventListener('change', evento => {
     }
 
     ocultarDeshacer();
+    if (hecho) celebrarSiCompleta(casilla.dataset.dia);
+    else ocultarCelebracion();
     if (resultado.avanzo) {
         cargarLecturas();
         const siguiente = document.getElementById(`dia${resultado.despues.dia}`);
@@ -849,12 +933,14 @@ btnMarcarSiguiente.addEventListener('click', () => {
     actualizarProxima();
     ultimaMarca = { dia, avanzo: resultado.avanzo };
     mostrarDeshacer(dia);
+    celebrarSiCompleta(dia);
 });
 
 avisoDeshacer.addEventListener('click', evento => {
     if (!evento.target.closest('#btnDeshacer') || !ultimaMarca) return;
 
     const { dia, avanzo } = ultimaMarca;
+    ocultarCelebracion();
     if (!Almacen.marcarDia(planActual.id, dia, false)) {
         avisarFalloDeGuardado('tu progreso');
         return;
@@ -895,10 +981,10 @@ const lecturaDelDia = dia => planAnual.find(lectura => Number(lectura.dia) === d
 // Casilla repetida al final del texto resaltado.
 const casillaFin = document.createElement('label');
 casillaFin.className = 'lectura-casilla lectura-casilla--fin';
-casillaFin.innerHTML = '<input type="checkbox" id="casillaFin"><span>Marcar como leída</span>';
+casillaFin.innerHTML = '<span class="casilla"><input type="checkbox" id="casillaFin"><span class="casilla__tilde" aria-hidden="true"></span></span><span>Marcar como leída</span>';
 
 function ocultarAvisoMarca() {
-    avisoMarca.replaceChildren();
+    retirarAviso(avisoMarca);
 }
 
 function actualizarPanelLector() {
@@ -966,6 +1052,8 @@ function marcarDesdeLector(hecho) {
     sincronizarProgresoVisible();
     actualizarProxima();
     actualizarPanelLector();
+    if (hecho) celebrarSiCompleta(lectorDia);
+    else ocultarCelebracion();
     return true;
 }
 
@@ -1488,11 +1576,12 @@ listaSecciones.addEventListener('click', evento => {
 
 btnVolverPlanes.addEventListener('click', () => volverA('#encuentro'));
 btnVolverInicio.addEventListener('click', () => volverA(''));
-window.addEventListener('hashchange', renderizarRuta);
+window.addEventListener('hashchange', cambiarDeRuta);
 
 function cargarConfiguracionInicial() {
     selectorTamano.value = Apariencia.tamanoGuardado();
     selectorTema.value = Apariencia.temaGuardado();
+    selectorAnimaciones.value = Apariencia.animacionesGuardadas();
 }
 
 selectorTamano.addEventListener('change', evento => {
@@ -1506,6 +1595,13 @@ selectorTema.addEventListener('change', evento => {
     Apariencia.aplicarTema(evento.target.value);
     if (!Almacen.guardarPreferencia(Apariencia.CLAVE_TEMA, evento.target.value)) {
         avisarFalloDeGuardado('el tema');
+    }
+});
+
+selectorAnimaciones.addEventListener('change', evento => {
+    Apariencia.aplicarAnimaciones(evento.target.value);
+    if (!Almacen.guardarPreferencia(Apariencia.CLAVE_ANIMACIONES, evento.target.value)) {
+        avisarFalloDeGuardado('las animaciones');
     }
 });
 
