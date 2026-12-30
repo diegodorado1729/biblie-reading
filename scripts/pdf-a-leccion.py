@@ -37,7 +37,8 @@ ERRATAS = {(58, 'falta el nombre del día'), (70, 'Martes 4 de marzo')}
 TABLAS = {7: (True, 2), 10: (True, None), 20: (False, None), 41: (True, None), 73: (True, None)}
 # Referencias que el contexto resolvería mal, revisadas a mano: día -> {fragmento: (libro, capítulo)}
 CORRECCIONES = {'l04-lun': {'los vers. 10 y 12 del cap. 8': ('Daniel', 8)},
-                'l05-lun': {'en el versículo 23': ('Daniel', 9)}}
+                'l05-lun': {'en el versículo 23': ('Daniel', 9)},
+                'l11-vie': {'en los capítulos 13 y 14': ('Apocalipsis', 13)}}
 DIAGRAMA_PAGINA, DIAGRAMA_Y = 35, (345, 428)
 HITOS = ['457 a. C.', '408 a. C.', '27 d. C.', '34 d. C.', '1844']
 
@@ -454,6 +455,33 @@ def numerar_campos(dia):
     dia.bloques = salida
 
 
+def texto_del_bloque(b):
+    """Texto canónico de un bloque: sobre él se calcula la huella y se miden los subrayados.
+
+    escuela.js tiene que armarlo igual: ítems separados por salto de línea; en las tablas, celdas
+    separadas por tabulación y filas por salto de línea; en el diagrama, su descripción.
+    """
+    t = b['t']
+    if t == 'lista':
+        return '\n'.join(plano(i) for i in b['items'])
+    if t == 'dialogar':
+        return '\n'.join(plano(i['x']) for i in b['items'])
+    if t == 'tabla':
+        filas = ([b['cabecera']] if b['cabecera'] else []) + b['filas']
+        return '\n'.join('\t'.join(plano(c) for c in f if isinstance(c, list)) for f in filas)
+    if t == 'diagrama':
+        return b['descripcion']
+    return plano(b['x'])
+
+
+def identificar_bloques(dia):
+    """Id y huella de cada bloque (los campos ya tienen los suyos)."""
+    contenido = [b for b in dia.bloques if b['t'] != 'campo']
+    for n, b in enumerate(contenido, 1):
+        b['id'] = f'l{dia.leccion:02d}-{DIAS[dia.indice]}-b{n:02d}'
+        b['huella'] = huella(texto_del_bloque(b))
+
+
 def segmentos(texto, hallados):
     """[cadena | {texto, ref?, i?}] partiendo por enlaces y cursivas."""
     refs = [None] * len(texto)
@@ -513,6 +541,11 @@ def enlazar_dia(dia, informe):
                 resolutor.implicitas += con.implicitas
         elif t == 'diagrama':
             armar_diagrama(dia, b, enlazar)
+    perdidas = set(resolutor.correcciones) - resolutor.usadas
+    if perdidas:
+        sys.exit(f'CORRECCIONES ya no coincide con el texto de l{dia.leccion:02d}-{DIAS[dia.indice]} '
+                 f'(pág. {dia.pagina}): no se encontró una referencia dentro de {sorted(perdidas)}. '
+                 'Revisá el texto y actualizá o quitá la entrada.')
     donde = f'l{dia.leccion:02d}-{DIAS[dia.indice]} (pág. {dia.pagina})'
     for texto, pos, motivo in resolutor.dudosos:
         informe['dudosos'].append((donde, motivo, texto[max(0, pos - 50):pos + 40]))
@@ -688,6 +721,10 @@ def main():
         ajustar_bloques(dia)
         numerar_campos(dia)
         enlazar_dia(dia, informe)
+        identificar_bloques(dia)
+    sin_dia = set(CORRECCIONES) - {f'l{d.leccion:02d}-{DIAS[d.indice]}' for d in dias}
+    if sin_dia:
+        sys.exit(f'CORRECCIONES nombra días que no están en el folleto: {sorted(sin_dia)}')
 
     lecciones = []
     anterior = None

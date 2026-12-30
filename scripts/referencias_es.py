@@ -33,6 +33,7 @@ class Resolutor:
     def __init__(self, correcciones=()):
         # {fragmento del texto: (libro, capítulo)} para lo que el contexto no resuelve bien.
         self.correcciones = dict(correcciones)
+        self.usadas = set()
         self.libro = None
         self.capitulo = None
         self.dudosos = []
@@ -90,6 +91,7 @@ class Resolutor:
                     k = texto.find(fragmento)
                     if k >= 0 and k <= inicio < k + len(fragmento):
                         self.libro, self.capitulo = libro, capitulo
+                        self.usadas.add(fragmento)
             if tipo == 'libro':
                 nombre = ALIAS.get((m[1] or '', m[2].lower()))
                 if nombre is None:
