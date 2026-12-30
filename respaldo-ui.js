@@ -53,6 +53,18 @@
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
     }
 
+    // Anota qué textos salieron en el respaldo, para reconocer después sus continuaciones.
+    // Si no se puede escribir, el respaldo ya está hecho: solo se pierde esa pista.
+    function anotarExportado(exportados) {
+        try {
+            const actual = volcadoActual();
+            const cambios = Respaldo.diferencias(actual, Respaldo.marcarEscuela(actual, exportados));
+            if (Almacen.aplicarCambios(cambios, Respaldo.esValorValido)) Escuela.alCambiarAlmacen(null);
+        } catch (error) {
+            console.warn('No se pudo anotar el respaldo', error);
+        }
+    }
+
     async function exportar(salida) {
         Escuela.guardar();
         const ahora = new Date();
@@ -76,6 +88,7 @@
             descargar(fichero);
             resultado = `Descargaste ${nombre}.`;
         }
+        anotarExportado(archivo.datos);
         if (omitidas.length) resultado += ` No se incluyeron ${omitidas.length} datos dañados.`;
         Almacen.guardarUltimoRespaldo(ahora);
         mostrarUltimo();
@@ -113,7 +126,7 @@
     function calcular() {
         const actual = volcadoActual();
         const combinado = pendiente.modo === 'combinar' ? Respaldo.combinar(actual, pendiente.datos, pendiente.agendas) : null;
-        const final = combinado ? combinado.datos : pendiente.datos;
+        const final = combinado ? combinado.datos : Respaldo.marcarEscuela(pendiente.datos);
         const cambios = Respaldo.diferencias(actual, final);
         return { actual, final, cambios, planes: combinado ? combinado.planes : {}, firma: JSON.stringify(cambios) };
     }

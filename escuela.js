@@ -290,6 +290,8 @@ const Escuela = (function () {
 
     function tablaDe(bloque, etiquetaDe) {
         const tabla = nodo('table', 'esc-tabla');
+        // Título, versículo y un renglón: en el teléfono los dos primeros comparten línea.
+        if (bloque.filas.every(f => f.length === 3 && !Array.isArray(f[2]))) tabla.classList.add('esc-tabla--renglon');
         tabla.setAttribute('role', 'table');
         const titulos = bloque.cabecera ? bloque.cabecera.map(plano) : [];
         if (bloque.cabecera) {
@@ -439,7 +441,6 @@ const Escuela = (function () {
     function navegacionDeDias(indice, leccion) {
         const nav = nodo('nav', 'esc-dias');
         nav.setAttribute('aria-label', 'Días de la lección');
-        nav.append(botonVecino(indice, -1, 'boton boton--icono', '←', 'Día anterior'));
         leccion.dias.forEach(dia => {
             const b = boton('esc-dia', '', () => irADia(leccion.n, dia.id));
             b.dataset.dia = dia.id;
@@ -448,7 +449,6 @@ const Escuela = (function () {
             if (dia.id === vista.dia) b.setAttribute('aria-current', 'page');
             nav.append(b);
         });
-        nav.append(botonVecino(indice, 1, 'boton boton--icono', '→', 'Día siguiente'));
         return nav;
     }
 
@@ -590,7 +590,12 @@ const Escuela = (function () {
         const siguiente = nodo('div', 'esc-siguiente');
         siguiente.id = 'escuelaSiguiente';
         const barra = nodo('div', 'esc-barra');
-        barra.append(navegacionDeDias(indice, leccion), controlDeTamano());
+        barra.append(
+            botonVecino(indice, -1, 'boton boton--icono esc-flecha esc-flecha--antes', '←', 'Día anterior'),
+            navegacionDeDias(indice, leccion),
+            botonVecino(indice, 1, 'boton boton--icono esc-flecha esc-flecha--despues', '→', 'Día siguiente'),
+            controlDeTamano()
+        );
 
         const lectura = nodo('article', 'esc-lectura');
         const encabezado = nodo('header', 'esc-encabezado');

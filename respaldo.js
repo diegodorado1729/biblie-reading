@@ -238,8 +238,20 @@ const Respaldo = (function () {
         return [...planes].sort();
     }
 
+    // Marca como pasados por un respaldo los textos de Escuela Sabática de "datos" que están en "respaldo".
+    function marcarEscuela(datos, respaldo = datos) {
+        const marcado = { ...datos };
+        Object.keys(respaldo).forEach(clave => {
+            if (!EscuelaFormato.CLAVE.test(clave) || !(clave in datos)) return;
+            if (!esValorValido(clave, datos[clave]) || !esValorValido(clave, respaldo[clave])) return;
+            fijar(marcado, clave, EscuelaFormato.marcar(leer(datos[clave]), leer(respaldo[clave])), [datos[clave]]);
+        });
+        return marcado;
+    }
+
     // Devuelve { datos, planes }. "datos" es el estado completo de las claves permitidas después de combinar.
-    function combinar(actual, archivo, agendas = {}) {
+    function combinar(actual, respaldo, agendas = {}) {
+        const archivo = marcarEscuela(respaldo);
         const datos = { ...actual };
         const planes = {};
         planesDe(actual, archivo).forEach(planId => {
@@ -270,6 +282,6 @@ const Respaldo = (function () {
 
     return {
         APP, VERSION, TAMANO_MAXIMO,
-        esPermitida, esValorValido, reglaDe, construir, nombreDeArchivo, analizar, combinar, diferencias, planesDe, leidasDe
+        esPermitida, esValorValido, reglaDe, construir, nombreDeArchivo, analizar, combinar, marcarEscuela, diferencias, planesDe, leidasDe
     };
 })();

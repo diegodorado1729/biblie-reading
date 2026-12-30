@@ -5,6 +5,11 @@
 // Cada elemento lleva "ts" (fecha de cambio, en ms). Borrar deja una marca, para que la
 // combinación no resucite lo borrado.
 //
+// Los elementos con texto pueden llevar además:
+//   anc    ts de sus versiones anteriores que salieron o entraron en un respaldo (máximo 20)
+//   resp   la versión actual salió o entró en un respaldo: al editarla, su ts pasa a "anc"
+// Con "anc" se distingue una continuación (gana la descendiente) de un conflicto (quedan los dos textos).
+//
 //   r:<campo>:<huella>   respuesta        { texto, ts }           borrada: texto ""
 //   dia:<sab…vie>        nota del día     { texto, ts }           borrada: texto ""
 //   estudiado:<sab…vie>  día estudiado    { hecho, ts }
@@ -20,6 +25,7 @@ const EscuelaFormato = (function () {
     const DIAS = ['sab', 'dom', 'lun', 'mar', 'mie', 'jue', 'vie'];
     const CLAVE = /^escuela:(\d{4}-[1-4]):([1-9]\d?)$/;
     const LARGO_MAXIMO = 100000;
+    const MAXIMO_ANCESTROS = 20;
     const DIA = `(${DIAS.join('|')})`;
     const TIPOS = [
         { tipo: 'respuesta', patron: new RegExp(`^r:l\\d\\d-${DIA}-c\\d\\d:[0-9a-f]{10}$`) },
@@ -38,6 +44,8 @@ const EscuelaFormato = (function () {
 
     function esElemento(id, e) {
         if (!esObjeto(e) || !Number.isFinite(e.ts)) return false;
+        if ('anc' in e && !(Array.isArray(e.anc) && e.anc.length <= MAXIMO_ANCESTROS && e.anc.every(Number.isFinite))) return false;
+        if ('resp' in e && typeof e.resp !== 'boolean') return false;
         switch (tipoDe(id)) {
             case 'respuesta':
             case 'nota-dia': return esTexto(e.texto);
@@ -56,12 +64,28 @@ const EscuelaFormato = (function () {
 
     const vacio = () => ({ v: VERSION, elementos: {} });
 
-    function iguales(a, b) {
-        if (a === b) return true;
+    const tieneTexto = e => typeof e.texto === 'string';
+    const sinMarcas = ({ anc, resp, ...resto }) => resto;
+
+    // Misma versión aunque difieran las marcas de respaldo.
+    function mismaVersion(a, b) {
         if (!a || !b) return false;
-        const claves = Object.keys(a);
-        return claves.length === Object.keys(b).length && claves.every(clave => a[clave] === b[clave]);
+        const claves = Object.keys(sinMarcas(a));
+        return claves.length === Object.keys(sinMarcas(b)).length && claves.every(clave => a[clave] === b[clave]);
     }
+
+    const unirAncestros = (...listas) => [...new Set(listas.flatMap(lista => lista || []))]
+        .sort((x, y) => x - y).slice(-MAXIMO_ANCESTROS);
+
+    function conMarcas(elemento, anc, resp) {
+        const nuevo = sinMarcas(elemento);
+        const ancestros = anc.filter(ts => ts !== nuevo.ts);
+        if (ancestros.length) nuevo.anc = ancestros;
+        if (resp) nuevo.resp = true;
+        return nuevo;
+    }
+
+    const desciende = (a, b) => a.ts !== b.ts && Boolean(a.anc && a.anc.includes(b.ts));
 
     // Dos versiones distintas del mismo texto se conservan las dos, la más vieja primero.
     // Si una ya contiene entera a la otra, no se repite: combinar dos veces da lo mismo.
@@ -76,13 +100,22 @@ const EscuelaFormato = (function () {
     function combinarElemento(a, b) {
         if (!a) return b;
         if (!b) return a;
-        if (iguales(a, b)) return a;
-        const [viejo, nuevo] = a.ts < b.ts || a.ts === b.ts && JSON.stringify(a) < JSON.stringify(b) ? [a, b] : [b, a];
-        if (typeof a.texto === 'string' && a.texto && b.texto && a.texto !== b.texto) {
-            return { ...nuevo, texto: unirTextos(viejo.texto, nuevo.texto) };
-        }
-        // Marcas, borrados y subrayados: gana el cambio más reciente.
-        return nuevo;
+        if (mismaVersion(a, b)) return tieneTexto(a) ? conMarcas(a, unirAncestros(a.anc, b.anc), a.resp || b.resp) : a;
+        const orden = e => JSON.stringify(sinMarcas(e));
+        const [viejo, nuevo] = a.ts < b.ts || a.ts === b.ts && orden(a) < orden(b) ? [a, b] : [b, a];
+        // Marcas de estudio y subrayados: gana el cambio más reciente.
+        if (!tieneTexto(a)) return nuevo;
+        if (desciende(nuevo, viejo)) return nuevo;
+        if (desciende(viejo, nuevo)) return viejo;
+        const ancestros = unirAncestros(viejo.anc, nuevo.anc, [viejo.ts, nuevo.ts]);
+        if (viejo.texto === nuevo.texto) return conMarcas(nuevo, ancestros, nuevo.resp);
+        // Un borrado que no desciende del texto: gana el cambio más reciente.
+        if (!a.texto || !b.texto) return nuevo;
+        const texto = unirTextos(viejo.texto, nuevo.texto);
+        if (texto === nuevo.texto) return conMarcas(nuevo, ancestros, nuevo.resp);
+        if (texto === viejo.texto) return conMarcas(viejo, ancestros, viejo.resp);
+        // La unión es una versión nueva, descendiente de las dos.
+        return conMarcas({ ...nuevo, texto, ts: nuevo.ts + 1 }, ancestros, false);
     }
 
     function combinar(a, b) {
@@ -91,22 +124,35 @@ const EscuelaFormato = (function () {
         return { v: VERSION, elementos };
     }
 
+    // Marca los textos de "valor" cuya versión es la que figura en "referencia" (el respaldo).
+    function marcar(valor, referencia = valor) {
+        const elementos = Object.fromEntries(Object.entries(valor.elementos).map(([id, e]) =>
+            [id, tieneTexto(e) && mismaVersion(e, referencia.elementos[id]) ? { ...e, resp: true } : e]));
+        return { v: VERSION, elementos };
+    }
+
+    // Una edición hereda los ancestros de la versión anterior, y la suma si pasó por un respaldo.
+    function derivar(edicion, previo) {
+        if (!previo || !tieneTexto(edicion)) return edicion;
+        return conMarcas(edicion, unirAncestros(previo.anc, previo.resp ? [previo.ts] : []), false);
+    }
+
     // Guardado desde una pestaña: "base" es lo que la pestaña había leído y "pendientes" lo que cambió.
     // Solo se combina si otra pestaña tocó el mismo elemento entretanto; si no, vale lo propio.
     function aplicarPendientes(guardado, base, pendientes) {
         const elementos = { ...guardado.elementos };
         Object.entries(pendientes).forEach(([id, mio]) => {
             const actual = elementos[id];
-            if (!actual || iguales(actual, base.elementos[id])) elementos[id] = mio;
+            if (!actual || mismaVersion(actual, base.elementos[id])) elementos[id] = derivar(mio, actual);
             // Borrar acá no pisa lo que otra pestaña escribió mientras tanto.
             else if (mio.texto === '' && actual.texto) elementos[id] = actual;
-            else elementos[id] = combinarElemento(actual, mio);
+            else elementos[id] = combinarElemento(actual, derivar(mio, base.elementos[id]));
         });
         return { v: VERSION, elementos };
     }
 
     return {
-        VERSION, DIAS, CLAVE, claveDe, claveRespuesta, tipoDe, esValido, vacio, iguales, unirTextos,
-        combinarElemento, combinar, aplicarPendientes
+        VERSION, DIAS, CLAVE, claveDe, claveRespuesta, tipoDe, esValido, vacio, unirTextos,
+        combinarElemento, combinar, marcar, aplicarPendientes
     };
 })();

@@ -18,7 +18,7 @@ function dibujarDiagrama(bloque, pintar) {
     figura.appendChild(titulo);
 
     // Vertical, para que las etiquetas se lean a 320px sin encoger el texto.
-    const x = 92;
+    const x = 122;
     const ys = [20, 80, 170, 230, 340];
     const svg = crear(figura, 'svg', { viewBox: '0 0 300 360', role: 'img', 'aria-label': bloque.descripcion });
     svg.style.cssText = 'display:block;width:100%;max-width:22rem;height:auto;margin:0 auto;font-size:13px';
@@ -35,7 +35,7 @@ function dibujarDiagrama(bloque, pintar) {
             return;
         }
         // Nivel 1: llave a la derecha; nivel 2: a la izquierda, abarcando todo.
-        const xl = tramo.nivel === 1 ? x + 104 : x - 62;
+        const xl = tramo.nivel === 1 ? x + 104 : x - 94;
         const punta = tramo.nivel === 1 ? -6 : 6;
         linea(xl, desde + 3, xl, hasta - 3, 1);
         linea(xl, desde + 3, xl + punta, desde + 3, 1);
