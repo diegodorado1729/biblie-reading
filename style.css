@@ -423,6 +423,70 @@ a.referencia-enlace::after { content: " ↗"; font-size: 0.78em; text-decoration
     html.texto-enorme .rotulo { display: block; }
 }
 
+
+/* fechas, atraso y reinicio */
+.fecha-hoy { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); margin-bottom: var(--space-lg); color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; font-variation-settings: "opsz" 24; line-height: 1.2; }
+.fecha-hoy__rotulo { color: var(--color-muted); }
+.fecha-hoy time { overflow-wrap: anywhere; }
+.avisos-atraso { margin: 0 0 var(--space-lg); padding: 0; list-style: none; display: grid; gap: var(--space-sm); }
+.aviso-atraso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-left: var(--rule-heavy) solid var(--color-error); background: var(--color-paper-2); color: var(--color-ink); font-family: var(--font-display); font-weight: 600; font-variation-settings: "opsz" 12; }
+section.aviso-atraso { margin-bottom: var(--space-md); }
+.aviso-atraso__texto { min-width: 0; }
+.aviso-atraso__plan { display: block; color: var(--color-muted); font-size: 0.875rem; font-weight: 500; }
+.aviso-atraso p { font-size: 1.05rem; }
+.aviso-agenda:empty { display: none; }
+.aviso-agenda { margin-bottom: var(--space-md); }
+.aviso-agenda .deshacer__caja { padding-bottom: 0; }
+.detalle-n { color: var(--color-muted); font-family: var(--font-display); font-size: 0.95rem; font-weight: 500; font-variation-settings: "opsz" 12; }
+.detalle-faltan { color: var(--color-muted); font-size: 1rem; }
+.estado-agenda { color: var(--color-ink); font-weight: 600; }
+.estado-agenda--atrasado { font-weight: 800; text-decoration: underline; text-decoration-color: var(--color-error); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.proxima__dia-n { margin-top: var(--space-xs); color: var(--color-muted); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; font-variation-settings: "opsz" 24; }
+.proxima__dia-n[hidden] + .proxima__titulo { margin-top: var(--space-sm); }
+
+.bloque-agenda { margin-top: var(--space-md); padding: var(--space-md) 0 var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-2); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.agenda__ayuda { max-width: 46ch; margin-top: var(--space-xs); color: var(--color-ink); }
+.form-agenda { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
+.form-agenda__campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); width: 100%; }
+.campo-agenda { display: grid; gap: var(--space-2xs); min-width: 0; }
+.campo-agenda label { color: var(--color-muted); font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variation-settings: "opsz" 12; }
+.campo-agenda input[type="date"] { min-height: var(--touch); max-width: 100%; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 1rem; }
+.campo-agenda input[type="date"]:hover { border-color: var(--color-ink-2); }
+.agenda__fin { flex: 1 1 100%; margin: 0; color: var(--color-ink); font-family: var(--font-display); font-weight: 500; font-variation-settings: "opsz" 12; }
+.boton:disabled { border-color: var(--color-rule-2); background: none; color: var(--color-muted); cursor: default; }
+.boton--principal:disabled { background: var(--color-paper-3); }
+.boton--peligro { border-color: var(--color-error); color: var(--color-error); }
+.boton--peligro:hover { background: var(--color-paper-2); }
+
+.menu-plan { display: grid; gap: var(--space-xs); padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); }
+.menu-plan[hidden] { display: none; }
+.menu-subtitulo { margin: 0; color: var(--color-muted); font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variation-settings: "opsz" 12; }
+.menu-plan .boton { justify-content: flex-start; width: 100%; text-align: left; }
+
+.fecha-fila, .dia-fila { display: block; }
+.celda-dia label:has(.fecha-fila) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-block: var(--space-2xs); line-height: 1.15; }
+.dia-fila { color: var(--color-muted); font-size: 0.85rem; font-weight: 500; font-variation-settings: "opsz" 12; }
+.dia-lectura.es-hoy { background: var(--color-lectura); box-shadow: inset 4px 0 0 var(--color-accent); }
+.dia-lectura.es-hoy .dia-fila { color: var(--color-ink); font-weight: 800; }
+.dia-lectura.es-atrasada { box-shadow: inset 4px 0 0 var(--color-error); }
+.dia-lectura.es-atrasada .dia-fila { color: var(--color-ink); font-weight: 700; }
+.dia-lectura.es-hoy .celda-dia, .dia-lectura.es-atrasada .celda-dia { padding-left: var(--space-sm); }
+
+/* diálogos propios */
+.dialogo { width: min(30rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: var(--space-lg); overflow: auto; border: var(--rule-hair) solid var(--color-ink); border-radius: 0; background: var(--color-paper); color: var(--color-ink-2); }
+.dialogo:not([open]) { display: none; }
+.dialogo::backdrop { background: var(--color-scrim); }
+.dialogo h2 { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2rem); }
+.dialogo__plan { margin-top: var(--space-xs); color: var(--color-muted); font-family: var(--font-display); font-weight: 500; font-variation-settings: "opsz" 12; }
+.dialogo__texto { margin-top: var(--space-md); color: var(--color-ink); }
+.dialogo__error { margin-top: var(--space-sm); color: var(--color-error); font-family: var(--font-display); font-weight: 700; }
+.dialogo__botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); width: 100%; margin-top: var(--space-lg); }
+.dialogo .form-agenda { margin-top: var(--space-md); }
+@media (max-width: 480px) {
+    .dialogo { padding: var(--space-md); }
+    .dialogo__botones .boton { flex: 1 1 100%; }
+}
+
 /* avisos */
 .aviso-almacen {
     position: fixed;

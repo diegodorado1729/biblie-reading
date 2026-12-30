@@ -6,6 +6,7 @@
     <title>Año Bíblico</title>
     <link rel="icon" href="data:,">
     <meta name="description" content="Planes de lectura bíblica y de Elena de White para seguir tu progreso día a día.">
+    <script src="agenda.js"></script>
     <script src="almacen.js"></script>
     <script src="tema.js"></script>
     <link rel="stylesheet" href="tokens.css">
@@ -40,6 +41,11 @@
                             <option value="oscuro">Oscuro</option>
                         </select>
                     </div>
+                    <div id="menuPlan" class="menu-campo menu-plan" hidden>
+                        <p class="menu-subtitulo">Este plan</p>
+                        <button id="btnFechasPlan" class="boton" type="button">Elegir fechas</button>
+                        <button id="btnReiniciar" class="boton" type="button">Reiniciar progreso</button>
+                    </div>
                     <p class="menu-aviso">Tu progreso y tus notas se guardan solo en este navegador. Si borrás sus datos, se pierden.</p>
                 </div>
             </div>
@@ -55,6 +61,9 @@
         <section id="pantallaInicio" class="pantalla" aria-labelledby="tituloInicio">
             <div class="contenedor">
                 <h1 id="tituloInicio" class="visually-hidden" tabindex="-1">Inicio</h1>
+                <p id="fechaHoy" class="fecha-hoy"></p>
+                <ul id="avisosAtraso" class="avisos-atraso" hidden></ul>
+                <div id="avisoAgendaInicio" class="aviso-agenda" role="status" aria-live="polite"></div>
                 <section id="continuarLectura" class="continuar" aria-labelledby="etiquetaContinuar" hidden>
                     <h2 id="etiquetaContinuar" class="etiqueta">Continuar tu lectura</h2>
                     <ul id="continuarContenido" class="lista-planes lista-planes--continuar"></ul>
@@ -78,10 +87,16 @@
 
         <section id="pantallaApp" class="pantalla oculto" aria-label="Plan de lectura">
             <div class="contenedor">
+                <section id="avisoAtrasoPlan" class="aviso-atraso" aria-label="Lecturas atrasadas" hidden>
+                    <p id="textoAtrasoPlan"></p>
+                    <button id="btnReprogramarPlan" class="boton" type="button">Reprogramar desde hoy</button>
+                </section>
+                <div id="avisoAgendaPlan" class="aviso-agenda" role="status" aria-live="polite"></div>
                 <section id="proximaLectura" class="proxima" aria-labelledby="etiquetaProxima" tabindex="-1">
                     <h2 id="etiquetaProxima" class="etiqueta">Próxima lectura</h2>
                     <div id="proximaContenido">
                         <p id="proximaDia" class="proxima__dia num"></p>
+                        <p id="proximaDiaN" class="proxima__dia-n num" hidden></p>
                         <p id="proximaTitulo" class="proxima__titulo"></p>
                         <ul id="proximaReferencias" class="proxima__referencias"></ul>
                         <button id="btnMarcarSiguiente" class="boton boton--principal" type="button">Marcar como leída</button>
@@ -89,6 +104,12 @@
                     <p id="mensajeCompleto" class="proxima__completo" hidden></p>
                 </section>
                 <div id="avisoDeshacer" class="deshacer" role="status" aria-live="polite"></div>
+
+                <section id="bloqueAgenda" class="bloque-agenda" aria-labelledby="tituloAgenda" hidden>
+                    <h2 id="tituloAgenda" class="etiqueta">¿Cuándo empezás?</h2>
+                    <p class="agenda__ayuda">Es opcional. Con una fecha de inicio ves qué lectura te toca cada día y cuándo terminás.</p>
+                    <form id="formAgendaPlan" class="form-agenda" novalidate></form>
+                </section>
 
                 <section class="semana" aria-labelledby="tituloSemana">
                     <h2 id="tituloSemana" class="visually-hidden">Lecturas de la semana</h2>
@@ -150,6 +171,24 @@
                 <p id="estadoLector" class="estado-lector" role="status" aria-live="polite"></p>
                 <div id="listaNotas" class="lista-notas" aria-live="polite"></div>
             </section>
+        </div>
+    </dialog>
+
+    <dialog id="dialogoAgenda" class="dialogo" aria-labelledby="tituloDialogoAgenda">
+        <form id="formAgendaDialogo" class="form-agenda" novalidate>
+            <h2 id="tituloDialogoAgenda">Fechas del plan</h2>
+            <p id="planDialogoAgenda" class="dialogo__plan"></p>
+            <div id="camposAgendaDialogo" class="form-agenda__campos"></div>
+        </form>
+    </dialog>
+
+    <dialog id="dialogoReinicio" class="dialogo" aria-labelledby="tituloReinicio" aria-describedby="textoReinicio">
+        <h2 id="tituloReinicio">Reiniciar progreso</h2>
+        <p id="textoReinicio" class="dialogo__texto"></p>
+        <p id="errorReinicio" class="dialogo__error" role="alert" hidden></p>
+        <div class="dialogo__botones">
+            <button id="cancelarReinicio" class="boton" type="button" autofocus>Cancelar</button>
+            <button id="confirmarReinicio" class="boton boton--peligro" type="button">Borrar progreso</button>
         </div>
     </dialog>
 

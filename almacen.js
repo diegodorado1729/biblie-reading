@@ -62,6 +62,7 @@ const Almacen = (function () {
             return { valor: textos, corrupto: textos.length !== valor.length };
         }
         if (!esObjeto(valor)) return { valor: null, corrupto: true };
+        if (tipo === 'agenda' && !Agenda.esValida(valor)) return { valor: null, corrupto: true };
         return { valor, corrupto: false };
     }
 
@@ -69,6 +70,24 @@ const Almacen = (function () {
         const { valor } = analizar(leerTexto(clave), tipo);
         if (valor !== null) return valor;
         return tipo === 'listaTextos' ? [] : {};
+    }
+
+    function claveAgenda(planId) {
+        return `agenda:${planId}`;
+    }
+
+    // null si no hay agenda o si la guardada es inválida (se trata como corrupta).
+    function leerAgenda(planId) {
+        return analizar(leerTexto(claveAgenda(planId)), 'agenda').valor;
+    }
+
+    function guardarAgenda(planId, agenda) {
+        return escribirJSON(claveAgenda(planId), agenda, 'agenda');
+    }
+
+    function leerReinicio(planId) {
+        const texto = leerTexto(`reinicio:${planId}`);
+        return typeof texto === 'string' && texto ? texto : null;
     }
 
     function escribirJSON(clave, valor, tipo) {
@@ -115,6 +134,46 @@ const Almacen = (function () {
         const cambios = leerJSON(`cambiosProgreso:${planId}`, 'objeto');
         return Object.values(cambios).reduce((mayor, cambio) =>
             esObjeto(cambio) && Number.isFinite(cambio.ts) ? Math.max(mayor, cambio.ts) : mayor, 0);
+    }
+
+    // Borra progreso, cambios y agenda de un plan y anota el reinicio. Todo o nada: si algo falla, restaura lo anterior.
+    function reiniciarPlan(planId, ahora = new Date()) {
+        ultimoError = null;
+        const area = almacenamiento();
+        if (!area) {
+            ultimoError = 'bloqueado';
+            return false;
+        }
+        const claveReinicio = `reinicio:${planId}`;
+        const borrar = [claveProgreso(planId), `cambiosProgreso:${planId}`, claveAgenda(planId)];
+        const todas = [...borrar, claveReinicio];
+        const previos = todas.map(leerTexto);
+
+        function restaurar() {
+            todas.forEach((clave, i) => {
+                try {
+                    if (previos[i] === null) area.removeItem(clave);
+                    else area.setItem(clave, previos[i]);
+                } catch (error) {
+                    ultimoError = ultimoError || clasificarError(error);
+                }
+            });
+        }
+
+        if (!escribirTexto(claveReinicio, ahora.toISOString())) {
+            restaurar();
+            return false;
+        }
+        for (const clave of borrar) {
+            try {
+                area.removeItem(clave);
+            } catch (error) {
+                ultimoError = clasificarError(error);
+                restaurar();
+                return false;
+            }
+        }
+        return true;
     }
 
     const CLAVE_ULTIMO_PLAN = 'ultimoPlanEncuentro';
@@ -188,6 +247,11 @@ const Almacen = (function () {
     return {
         CLAVE_ULTIMO_PLAN,
         claveProgreso,
+        claveAgenda,
+        leerAgenda,
+        guardarAgenda,
+        leerReinicio,
+        reiniciarPlan,
         ultimoCambio,
         leerUltimoPlan,
         guardarUltimoPlan,

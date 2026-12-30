@@ -13,6 +13,11 @@ let notasMostradas = [];
 let fallaBorrador = false;
 let cerrandoPorAtras = false;
 let temporizadorAviso = null;
+let agendaPlan = null;
+let hoyMostrado = null;
+let reprogramacion = null;
+let temporizadorMedianoche = null;
+let focoTrasDialogo = null;
 
 const marca = document.getElementById('marca');
 const pantallaInicio = document.getElementById('pantallaInicio');
@@ -68,6 +73,28 @@ const cargandoLibro = document.getElementById('cargandoLibro');
 const sinLibro = document.getElementById('sinLibro');
 const textoLibro = document.getElementById('textoLibro');
 const avisoAlmacen = document.getElementById('avisoAlmacen');
+const fechaHoy = document.getElementById('fechaHoy');
+const avisosAtraso = document.getElementById('avisosAtraso');
+const avisoAgendaInicio = document.getElementById('avisoAgendaInicio');
+const avisoAtrasoPlan = document.getElementById('avisoAtrasoPlan');
+const textoAtrasoPlan = document.getElementById('textoAtrasoPlan');
+const btnReprogramarPlan = document.getElementById('btnReprogramarPlan');
+const avisoAgendaPlan = document.getElementById('avisoAgendaPlan');
+const proximaDiaN = document.getElementById('proximaDiaN');
+const bloqueAgenda = document.getElementById('bloqueAgenda');
+const formAgendaPlan = document.getElementById('formAgendaPlan');
+const menuPlan = document.getElementById('menuPlan');
+const btnFechasPlan = document.getElementById('btnFechasPlan');
+const btnReiniciar = document.getElementById('btnReiniciar');
+const dialogoAgenda = document.getElementById('dialogoAgenda');
+const formAgendaDialogo = document.getElementById('formAgendaDialogo');
+const camposAgendaDialogo = document.getElementById('camposAgendaDialogo');
+const planDialogoAgenda = document.getElementById('planDialogoAgenda');
+const dialogoReinicio = document.getElementById('dialogoReinicio');
+const textoReinicio = document.getElementById('textoReinicio');
+const errorReinicio = document.getElementById('errorReinicio');
+const cancelarReinicio = document.getElementById('cancelarReinicio');
+const confirmarReinicio = document.getElementById('confirmarReinicio');
 
 function progresoActual() {
     return Almacen.leerProgreso(planActual.id);
@@ -79,13 +106,16 @@ function mostrarEstadoLector(texto, esError = false) {
     if (esError) mostrarNotas(true);
 }
 
-function avisarFalloDeGuardado(que) {
+function motivoDeFallo() {
     const motivos = {
         cuota: 'El almacenamiento del navegador está lleno.',
         bloqueado: 'El navegador bloquea el almacenamiento de este sitio.'
     };
-    const motivo = motivos[Almacen.ultimoError()] || '';
-    const texto = `No se pudo guardar ${que}. ${motivo}`.trim();
+    return motivos[Almacen.ultimoError()] || '';
+}
+
+function avisarFalloDeGuardado(que) {
+    const texto = `No se pudo guardar ${que}. ${motivoDeFallo()}`.trim();
 
     if (lectorEspiritu.open) {
         mostrarEstadoLector(texto, true);
@@ -124,6 +154,64 @@ function crearEnlaceReferencia(referencia, tipo, titulo = '') {
     }
 
     return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-titulo="${escaparHtml(titulo)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
+}
+
+const hoyISO = () => Agenda.hoyLocal(new Date());
+const fechaCorta = iso => Agenda.formatoCorto(iso, hoyISO());
+
+function diasDe(plan) {
+    return window.PLANES_DATOS[plan.id].map(lectura => lectura.dia);
+}
+
+function agendaDe(plan) {
+    const agenda = Almacen.leerAgenda(plan.id);
+    return agenda ? Agenda.completar(agenda, diasDe(plan)) : null;
+}
+
+function resumenDe(plan, agenda = agendaDe(plan)) {
+    return Agenda.resumen(agenda, diasDe(plan), Almacen.leerProgreso(plan.id), hoyISO());
+}
+
+function leerAgendaPlan() {
+    agendaPlan = planActual ? agendaDe(planActual) : null;
+}
+
+function fechaDelDia(dia) {
+    return agendaPlan ? agendaPlan.fechas[String(dia)] || null : null;
+}
+
+function textoAtraso(cantidad) {
+    return cantidad === 1 ? 'Tenés 1 lectura atrasada' : `Tenés ${cantidad} lecturas atrasadas`;
+}
+
+function textoFaltan(cantidad) {
+    return cantidad === 1 ? 'Falta 1 lectura' : `Faltan ${cantidad} lecturas`;
+}
+
+function textoEstado(resumen) {
+    switch (resumen.estado) {
+        case 'sinfecha': return 'Sin fecha de inicio';
+        case 'empieza': return `Empieza en ${resumen.empiezaEn} ${resumen.empiezaEn === 1 ? 'día' : 'días'}`;
+        case 'aldia': return 'Al día';
+        case 'hoy': return 'Lectura de hoy pendiente';
+        case 'atrasado': return resumen.atrasadas === 1 ? '1 lectura atrasada' : `${resumen.atrasadas} lecturas atrasadas`;
+        case 'adelantado': return resumen.adelantadas === 1 ? 'Adelantado: 1 lectura' : `Adelantado: ${resumen.adelantadas} lecturas`;
+        default: return '';
+    }
+}
+
+// Texto que acompaña al "Día N" cuando hay fecha: distingue hoy y las atrasadas sin depender del color.
+function marcaDeFecha(fecha, hecho) {
+    if (!fecha || hecho) return '';
+    const hoy = hoyISO();
+    if (fecha === hoy) return ' · Hoy';
+    return fecha < hoy ? ' · Atrasada' : '';
+}
+
+function tituloDeLectura(lectura) {
+    if (lectura.titulo) return lectura.titulo;
+    const fecha = fechaDelDia(lectura.dia);
+    return fecha ? `Lectura del ${fechaCorta(fecha)}` : `Lectura del día ${lectura.dia}`;
 }
 
 function planDisponible(plan) {
@@ -167,7 +255,11 @@ function dibujarPlanes() {
         if (disponible) {
             const hechos = hechosDelPlan(plan);
             const total = window.PLANES_DATOS[plan.id].length;
-            meta = `<span class="progreso-franja num">${hechos} / ${total}</span><span class="estado-franja-plan">${estadoDelPlan(plan, hechos)}</span>`;
+            const agenda = agendaDe(plan);
+            const resumen = resumenDe(plan, agenda);
+            const estadoAgenda = agenda && resumen.estado !== 'terminado'
+                ? `<span class="estado-agenda estado-agenda--${resumen.estado}">${textoEstado(resumen)}</span>` : '';
+            meta = `<span class="progreso-franja num">${hechos} / ${total}</span><span class="estado-franja-plan">${estadoDelPlan(plan, hechos)}</span>${estadoAgenda}`;
         }
 
         return `
@@ -208,11 +300,19 @@ function filaDeContinuar(plan) {
     const datos = window.PLANES_DATOS[plan.id];
     const hechos = hechosDelPlan(plan);
     const progreso = Almacen.leerProgreso(plan.id);
+    const agenda = agendaDe(plan);
+    const resumen = resumenDe(plan, agenda);
     const proxima = datos.find(lectura => progreso[lectura.dia] !== true);
     let detalle;
     let estado = '';
     if (proxima) {
-        detalle = `<span class="detalle-dia num">Día ${escaparHtml(proxima.dia)}</span>${proxima.titulo ? `<span class="detalle-titulo">${escaparHtml(proxima.titulo)}</span>` : ''}`;
+        const fecha = agenda ? agenda.fechas[String(proxima.dia)] : null;
+        const principal = fecha
+            ? `<span class="detalle-dia num">${escaparHtml(fechaCorta(fecha))}</span><span class="detalle-n num">Día ${escaparHtml(proxima.dia)}${marcaDeFecha(fecha, false)}</span>`
+            : `<span class="detalle-dia num">Día ${escaparHtml(proxima.dia)}</span>`;
+        const fin = agenda ? ` · Fin: ${escaparHtml(fechaCorta(resumen.fin))}` : '. Elegí una fecha de inicio para ver cuándo terminás.';
+        detalle = `${principal}${proxima.titulo ? `<span class="detalle-titulo">${escaparHtml(proxima.titulo)}</span>` : ''}<span class="detalle-faltan">${textoFaltan(resumen.faltan)}${fin}</span>`;
+        estado = `<span class="estado-agenda estado-agenda--${resumen.estado}">${textoEstado(resumen)}</span>`;
     } else {
         detalle = `<span class="detalle-titulo">${plan.parcial ? `Completaste las lecturas disponibles (hasta el día ${ultimoDiaDe(datos)})` : 'Completaste el plan'}</span>`;
         estado = `<span class="estado-franja-plan">${plan.parcial ? 'Completado hasta el día ' + ultimoDiaDe(datos) : 'Completado'}</span>`;
@@ -230,8 +330,28 @@ function filaDeContinuar(plan) {
     `;
 }
 
+function avisoDeAtrasoInicio({ plan, resumen }) {
+    return `
+        <li class="aviso-atraso">
+            <div class="aviso-atraso__texto">
+                <span class="aviso-atraso__plan" id="atraso-${plan.id}">${escaparHtml(plan.titulo)}</span>
+                <p>${textoAtraso(resumen.atrasadas)}</p>
+            </div>
+            <button class="boton" type="button" data-reprogramar="${plan.id}" data-foco="reprogramar:${plan.id}" aria-describedby="atraso-${plan.id}">Reprogramar desde hoy</button>
+        </li>
+    `;
+}
+
 function renderizarInicio() {
     redibujarConFoco(pantallaInicio, () => {
+        const hoy = hoyISO();
+        hoyMostrado = hoy;
+        fechaHoy.innerHTML = `<span class="fecha-hoy__rotulo">Hoy</span> <time datetime="${hoy}">${Agenda.formatoLargo(hoy)}</time>`;
+        const atrasados = PLANES_ENCUENTRO.filter(planDisponible)
+            .map(plan => ({ plan, resumen: resumenDe(plan) }))
+            .filter(({ resumen }) => resumen.atrasadas > 0);
+        avisosAtraso.hidden = atrasados.length === 0;
+        avisosAtraso.innerHTML = atrasados.map(avisoDeAtrasoInicio).join('');
         const plan = planParaContinuar();
         continuarLectura.hidden = !plan;
         continuarContenido.innerHTML = plan ? filaDeContinuar(plan) : '';
@@ -259,10 +379,15 @@ function mostrarPantalla(nombre) {
     marca.classList.toggle('oculto', nombre === 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
     btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro');
+    menuPlan.hidden = nombre !== 'plan';
+    reprogramacion = null;
+    avisoAgendaInicio.innerHTML = '';
+    avisoAgendaPlan.innerHTML = '';
 }
 
 function salirDelPlan() {
     planActual = null;
+    agendaPlan = null;
     planAnual = [];
     semanaActual = 0;
     ocultarDeshacer();
@@ -287,9 +412,11 @@ function mostrarPlan(plan) {
     selectorSemana.innerHTML = '';
     tituloPlan.textContent = plan.titulo;
     mostrarPantalla('plan');
+    leerAgendaPlan();
     calcularSemanaInicial();
     cargarLecturas();
     actualizarProxima();
+    reiniciarFormularioInicial();
     moverFocoTrasNavegar(tituloPlan);
 }
 
@@ -327,6 +454,7 @@ function resolverRuta() {
 
 function renderizarRuta() {
     if (lectorEspiritu.open) lectorEspiritu.close();
+    [dialogoAgenda, dialogoReinicio].forEach(dialogo => { if (dialogo.open) dialogo.close(); });
 
     let ruta = resolverRuta();
     if (ruta.tipo === 'invalida') {
@@ -400,42 +528,77 @@ function actualizarProxima() {
 
     if (!lectura) {
         proximaContenido.classList.add('oculto');
+        proximaDiaN.hidden = true;
         mensajeCompleto.hidden = false;
         etiquetaProxima.textContent = 'Progreso';
         mensajeCompleto.textContent = planActual.parcial
             ? `Completaste las lecturas disponibles (hasta el día ${ultimoDiaDe(planAnual)})`
             : 'Completaste el plan';
         if (teniaFoco) proximaLectura.focus();
+        actualizarAgendaPlan();
         return;
     }
 
     mensajeCompleto.hidden = true;
     proximaContenido.classList.remove('oculto');
     etiquetaProxima.textContent = 'Próxima lectura';
-    proximaDia.textContent = `Día ${lectura.dia}`;
+    const fecha = fechaDelDia(lectura.dia);
+    proximaDia.textContent = fecha ? fechaCorta(fecha) : `Día ${lectura.dia}`;
+    proximaDiaN.hidden = !fecha;
+    proximaDiaN.textContent = fecha ? `Día ${lectura.dia}${marcaDeFecha(fecha, false)}` : '';
     proximaTitulo.textContent = lectura.titulo || '';
     const referencias = [];
     if (lectura.lecturabiblica) {
         referencias.push(`<li><span class="rotulo">Biblia</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}</li>`);
     }
     if (lectura.espirituprofecia) {
-        referencias.push(`<li><span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', lectura.titulo || `Lectura del día ${lectura.dia}`)}</li>`);
+        referencias.push(`<li><span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', tituloDeLectura(lectura))}</li>`);
     }
     proximaReferencias.innerHTML = referencias.join('');
     btnMarcarSiguiente.dataset.dia = String(lectura.dia);
+    actualizarAgendaPlan();
+}
+
+function rangoDeSemana(indice) {
+    if (!agendaPlan) return '';
+    const fechas = planAnual.slice(indice * DIAS_POR_PAGINA, (indice + 1) * DIAS_POR_PAGINA)
+        .map(lectura => agendaPlan.fechas[String(lectura.dia)]).filter(Boolean).sort();
+    if (!fechas.length) return '';
+    const primera = fechas[0];
+    const ultima = fechas[fechas.length - 1];
+    return primera === ultima ? fechaCorta(primera) : `${fechaCorta(primera)} – ${fechaCorta(ultima)}`;
 }
 
 function actualizarControles() {
     const total = totalSemanas();
-    if (selectorSemana.options.length !== total) {
-        selectorSemana.innerHTML = Array.from({ length: total }, (_, indice) =>
-            `<option value="${indice}">${indice + 1}</option>`).join('');
+    const textos = Array.from({ length: total }, (_, indice) => {
+        const rango = rangoDeSemana(indice);
+        return rango ? `${indice + 1} · ${rango}` : String(indice + 1);
+    });
+    const firma = textos.join('|');
+    if (selectorSemana.options.length !== total || selectorSemana.dataset.firma !== firma) {
+        selectorSemana.innerHTML = textos.map((texto, indice) => `<option value="${indice}">${escaparHtml(texto)}</option>`).join('');
+        selectorSemana.dataset.firma = firma;
     }
     selectorSemana.value = String(semanaActual);
     totalSemanasTexto.textContent = total ? `de ${total}` : '';
-    indicadorSemana.textContent = total ? `Semana ${semanaActual + 1} de ${total}` : 'Sin datos';
+    const rangoActual = rangoDeSemana(semanaActual);
+    indicadorSemana.textContent = total ? `Semana ${semanaActual + 1} de ${total}${rangoActual ? ` · ${rangoActual}` : ''}` : 'Sin datos';
     btnAnterior.setAttribute('aria-disabled', String(semanaActual === 0));
     btnSiguiente.setAttribute('aria-disabled', String(semanaActual >= total - 1));
+}
+
+function etiquetaDeFila(dia, hecho) {
+    const fecha = fechaDelDia(dia);
+    if (!fecha) return `Día ${dia}`;
+    return `<span class="fecha-fila">${escaparHtml(fechaCorta(fecha))}</span><span class="dia-fila">Día ${dia}${marcaDeFecha(fecha, hecho)}</span>`;
+}
+
+function clasesDeFila(dia, hecho) {
+    const fecha = fechaDelDia(dia);
+    if (!fecha || hecho) return '';
+    const hoy = hoyISO();
+    return fecha === hoy ? ' es-hoy' : fecha < hoy ? ' es-atrasada' : '';
 }
 
 function cargarLecturas() {
@@ -446,17 +609,18 @@ function cargarLecturas() {
     contenedorLecturas.innerHTML = lecturasSemana.map(lectura => {
         const completado = progreso[lectura.dia] === true;
         const titulo = lectura.titulo || '';
+        const tituloLectorFila = tituloDeLectura(lectura);
         return `
-            <div class="dia-lectura${completado ? ' completado' : ''}" id="fila-${lectura.dia}">
+            <div class="dia-lectura${completado ? ' completado' : ''}${clasesDeFila(lectura.dia, completado)}" id="fila-${lectura.dia}">
                 <div class="celda-dia">
                     <input type="checkbox" id="dia${lectura.dia}" data-dia="${lectura.dia}" ${completado ? 'checked' : ''}>
-                    <label for="dia${lectura.dia}">Día ${lectura.dia}</label>
+                    <label for="dia${lectura.dia}">${etiquetaDeFila(lectura.dia, completado)}</label>
                 </div>
                 <div class="celda${lectura.lecturabiblica ? '' : ' celda--vacia'}">
                     <span class="rotulo">Lectura bíblica</span>${crearEnlaceReferencia(lectura.lecturabiblica, 'biblia')}
                 </div>
                 <div class="celda${lectura.espirituprofecia ? '' : ' celda--vacia'}">
-                    <span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', titulo || `Lectura del día ${lectura.dia}`)}
+                    <span class="rotulo">Espíritu de Profecía</span>${crearEnlaceReferencia(lectura.espirituprofecia, 'espiritu', tituloLectorFila)}
                 </div>
                 <div class="celda celda-titulo${titulo ? '' : ' celda--vacia'}">${titulo ? `<em>${escaparHtml(titulo)}</em>` : ''}</div>
             </div>
@@ -472,7 +636,11 @@ function sincronizarProgresoVisible() {
     contenedorLecturas.querySelectorAll('input[data-dia]').forEach(casilla => {
         const hecho = progreso[casilla.dataset.dia] === true;
         casilla.checked = hecho;
-        casilla.closest('.dia-lectura').classList.toggle('completado', hecho);
+        const fila = casilla.closest('.dia-lectura');
+        fila.classList.toggle('completado', hecho);
+        fila.classList.toggle('es-hoy', clasesDeFila(casilla.dataset.dia, hecho) === ' es-hoy');
+        fila.classList.toggle('es-atrasada', clasesDeFila(casilla.dataset.dia, hecho) === ' es-atrasada');
+        if (agendaPlan) fila.querySelector('label').innerHTML = etiquetaDeFila(casilla.dataset.dia, hecho);
     });
     actualizarProgreso();
 }
@@ -499,9 +667,11 @@ function aplicarMarca(dia, hecho) {
 }
 
 function mostrarDeshacer(dia) {
+    const fecha = fechaDelDia(dia);
+    const texto = fecha ? `Lectura del ${escaparHtml(fechaCorta(fecha))} (día ${dia}) marcada como leída.` : `Día ${dia} marcado como leído.`;
     avisoDeshacer.innerHTML = `
         <div class="deshacer__caja">
-            <span>Día ${dia} marcado como leído.</span>
+            <span>${texto}</span>
             <button id="btnDeshacer" type="button">Deshacer</button>
         </div>
     `;
@@ -646,7 +816,10 @@ async function abrirLibro(plan, referencia) {
     vistasLibro[plan.id] = vistasLibro[plan.id] || VistaLibro.crear(libro);
     vistaActual = vistasLibro[plan.id];
     const dia = lecturas[indice].dia;
-    inicioLectura = vistaActual.resaltar(rango, `Día ${dia} · ${referencia}`, `Fin de la lectura del día ${dia}`);
+    const fechaLectura = fechaDelDia(dia);
+    inicioLectura = fechaLectura
+        ? vistaActual.resaltar(rango, `${fechaCorta(fechaLectura)} · Día ${dia} · ${referencia}`, `Fin de la lectura del ${fechaCorta(fechaLectura)}`)
+        : vistaActual.resaltar(rango, `Día ${dia} · ${referencia}`, `Fin de la lectura del día ${dia}`);
     textoLibro.replaceChildren(vistaActual.raiz);
     selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
         `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
@@ -925,7 +1098,7 @@ btnConfig.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', evento => {
-    if (evento.key !== 'Escape' || lectorEspiritu.open) return;
+    if (evento.key !== 'Escape' || lectorEspiritu.open || dialogoAgenda.open || dialogoReinicio.open) return;
     if (!menuConfig.classList.contains('activo')) return;
     cerrarMenuConfig();
     btnConfig.focus();
@@ -949,10 +1122,11 @@ window.addEventListener('storage', evento => {
         Apariencia.reaplicar();
         cargarConfiguracionInicial();
     }
-    if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id))) {
-        sincronizarProgresoVisible();
-        actualizarProxima();
-    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
+    const cambioDeAgenda = clave === null || /^(agenda|reinicio):/.test(clave);
+    if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id) || cambioDeAgenda)) {
+        leerAgendaPlan();
+        refrescarPlan();
+    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
         if (pantallaActual === 'inicio') renderizarInicio();
         else renderizarPlanes();
     }
@@ -963,11 +1137,293 @@ window.addEventListener('storage', evento => {
 
 // Al volver desde la caché del navegador, la portada y el selector se ponen al día.
 window.addEventListener('pageshow', evento => {
+    if (evento.persisted) verificarCambioDeDia();
     if (!evento.persisted || planActual) return;
     if (pantallaActual === 'inicio') renderizarInicio();
     else if (pantallaActual === 'encuentro') renderizarPlanes();
 });
 
+/* ===== Fechas, atraso y reinicio ===== */
+
+function elemento(id) {
+    return document.getElementById(id);
+}
+
+function camposAgenda(prefijo) {
+    return `
+        <div class="campo-agenda">
+            <label for="${prefijo}Inicio">Fecha de inicio</label>
+            <input type="date" id="${prefijo}Inicio" required>
+        </div>
+        <div class="campo-agenda">
+            <label for="${prefijo}Ritmo">Ritmo</label>
+            <select id="${prefijo}Ritmo">
+                <option value="diario">Todos los días</option>
+                <option value="habiles">De lunes a viernes</option>
+            </select>
+        </div>
+        <p id="${prefijo}Fin" class="agenda__fin" aria-live="polite"></p>
+    `;
+}
+
+formAgendaPlan.innerHTML = `${camposAgenda('agendaPlan')}<button id="guardarAgendaPlan" class="boton boton--principal" type="submit">Guardar fechas</button>`;
+camposAgendaDialogo.innerHTML = `${camposAgenda('agendaDialogo')}
+    <div class="dialogo__botones">
+        <button id="cancelarAgenda" class="boton" type="button">Cancelar</button>
+        <button id="guardarAgendaDialogo" class="boton boton--principal" type="submit">Guardar fechas</button>
+    </div>`;
+
+// Calcula la agenda que resultaría del formulario y muestra la fecha de fin antes de confirmar.
+function vistaPreviaAgenda(prefijo, boton) {
+    const salida = elemento(`${prefijo}Fin`);
+    const inicio = elemento(`${prefijo}Inicio`).value;
+    const ritmo = elemento(`${prefijo}Ritmo`).value;
+    if (!planActual) return null;
+    if (!Agenda.esFecha(inicio)) {
+        salida.textContent = 'Elegí una fecha de inicio válida.';
+        boton.disabled = true;
+        return null;
+    }
+    boton.disabled = false;
+    const dias = diasDe(planActual);
+    const nueva = Agenda.crear(dias, inicio, ritmo);
+    const primera = fechaCorta(nueva.fechas[String(dias[0])]);
+    const fin = fechaCorta(Agenda.fechaFin(nueva, dias));
+    const actual = agendaPlan ? ` Hoy terminás el ${fechaCorta(Agenda.fechaFin(agendaPlan, dias))}.` : '';
+    salida.textContent = `El día 1 sería el ${primera}. Terminarías el ${fin}.${actual}`;
+    return nueva;
+}
+
+function reiniciarFormularioInicial() {
+    elemento('agendaPlanInicio').value = hoyISO();
+    elemento('agendaPlanRitmo').value = 'diario';
+    vistaPreviaAgenda('agendaPlan', elemento('guardarAgendaPlan'));
+}
+
+['Inicio', 'Ritmo'].forEach(campo => {
+    ['input', 'change'].forEach(tipo => {
+        elemento(`agendaPlan${campo}`).addEventListener(tipo, () => vistaPreviaAgenda('agendaPlan', elemento('guardarAgendaPlan')));
+        elemento(`agendaDialogo${campo}`).addEventListener(tipo, () => vistaPreviaAgenda('agendaDialogo', elemento('guardarAgendaDialogo')));
+    });
+});
+
+function mostrarMensajeAgenda(contenedor, texto, planId = null) {
+    contenedor.innerHTML = `<div class="deshacer__caja"><span></span>${planId ? `<button type="button" data-deshacer-agenda="${planId}">Deshacer</button>` : ''}</div>`;
+    contenedor.querySelector('span').textContent = texto;
+}
+
+function guardarNuevaAgenda(nueva) {
+    if (!Almacen.guardarAgenda(planActual.id, nueva)) {
+        avisarFalloDeGuardado('las fechas');
+        return false;
+    }
+    ocultarAvisoAlmacen();
+    leerAgendaPlan();
+    ocultarDeshacer();
+    refrescarPlan();
+    return true;
+}
+
+formAgendaPlan.addEventListener('submit', evento => {
+    evento.preventDefault();
+    const nueva = vistaPreviaAgenda('agendaPlan', elemento('guardarAgendaPlan'));
+    if (!nueva || !guardarNuevaAgenda(nueva)) return;
+    mostrarMensajeAgenda(avisoAgendaPlan, `Guardaste las fechas. Terminás el ${fechaCorta(Agenda.fechaFin(nueva, diasDe(planActual)))}.`);
+    proximaLectura.focus();
+});
+
+function abrirDialogo(dialogo, destinoFoco) {
+    cerrarMenuConfig();
+    focoTrasDialogo = btnConfig;
+    dialogo.showModal();
+    if (destinoFoco) destinoFoco.focus();
+}
+
+[dialogoAgenda, dialogoReinicio].forEach(dialogo => dialogo.addEventListener('close', () => {
+    const destino = focoTrasDialogo;
+    focoTrasDialogo = null;
+    if (destino && document.contains(destino) && destino.getClientRects().length > 0) destino.focus();
+}));
+
+btnFechasPlan.addEventListener('click', () => {
+    if (!planActual) return;
+    planDialogoAgenda.textContent = planActual.titulo;
+    elemento('agendaDialogoInicio').value = agendaPlan ? agendaPlan.inicio : hoyISO();
+    elemento('agendaDialogoRitmo').value = agendaPlan ? agendaPlan.ritmo : 'diario';
+    vistaPreviaAgenda('agendaDialogo', elemento('guardarAgendaDialogo'));
+    abrirDialogo(dialogoAgenda, elemento('agendaDialogoInicio'));
+});
+
+elemento('cancelarAgenda').addEventListener('click', () => dialogoAgenda.close());
+
+formAgendaDialogo.addEventListener('submit', evento => {
+    evento.preventDefault();
+    const nueva = vistaPreviaAgenda('agendaDialogo', elemento('guardarAgendaDialogo'));
+    if (!nueva || !guardarNuevaAgenda(nueva)) return;
+    focoTrasDialogo = proximaLectura;
+    dialogoAgenda.close();
+    mostrarMensajeAgenda(avisoAgendaPlan, `Cambiaste las fechas. Terminás el ${fechaCorta(Agenda.fechaFin(nueva, diasDe(planActual)))}.`);
+});
+
+function actualizarAgendaPlan() {
+    if (!planActual) return;
+    const agenda = agendaPlan;
+    const resumen = resumenDe(planActual, agenda);
+    bloqueAgenda.hidden = Boolean(agenda);
+    if (!agenda) vistaPreviaAgenda('agendaPlan', elemento('guardarAgendaPlan'));
+    avisoAtrasoPlan.hidden = resumen.atrasadas === 0;
+    if (resumen.atrasadas > 0) textoAtrasoPlan.textContent = textoAtraso(resumen.atrasadas);
+    btnFechasPlan.textContent = agenda ? 'Cambiar fechas' : 'Elegir fechas';
+}
+
+// Vuelve a dibujar el plan (por un cambio de fechas, de día o de otra pestaña) sin quitar el foco de donde estaba.
+function refrescarPlan() {
+    if (!planActual) return;
+    const activo = document.activeElement;
+    const idActivo = activo && activo.id && pantallaApp.contains(activo) ? activo.id : null;
+    cargarLecturas();
+    actualizarProxima();
+    if (idActivo && document.activeElement !== activo) {
+        const nuevo = document.getElementById(idActivo);
+        if (nuevo && nuevo.getClientRects().length > 0) nuevo.focus();
+    }
+}
+
+function reprogramarDesdeHoy(plan) {
+    const agenda = agendaDe(plan);
+    if (!agenda) return null;
+    const nueva = Agenda.reprogramar(agenda, diasDe(plan), Almacen.leerProgreso(plan.id), hoyISO());
+    if (!Almacen.guardarAgenda(plan.id, nueva)) {
+        avisarFalloDeGuardado('las fechas');
+        return null;
+    }
+    ocultarAvisoAlmacen();
+    reprogramacion = { planId: plan.id, previa: agenda };
+    return nueva;
+}
+
+function textoReprogramado(plan, nueva) {
+    return `Reprogramaste las lecturas pendientes desde hoy. Terminás el ${fechaCorta(Agenda.fechaFin(nueva, diasDe(plan)))}.`;
+}
+
+function reprogramarEnInicio(planId) {
+    const plan = PLANES_ENCUENTRO.find(item => item.id === planId);
+    const nueva = plan && reprogramarDesdeHoy(plan);
+    if (!nueva) return;
+    renderizarInicio();
+    mostrarMensajeAgenda(avisoAgendaInicio, `${plan.titulo}: ${textoReprogramado(plan, nueva)}`, plan.id);
+    const deshacer = avisoAgendaInicio.querySelector('button');
+    if (deshacer) deshacer.focus();
+}
+
+function reprogramarEnPlan() {
+    const nueva = reprogramarDesdeHoy(planActual);
+    if (!nueva) return;
+    leerAgendaPlan();
+    refrescarPlan();
+    mostrarMensajeAgenda(avisoAgendaPlan, textoReprogramado(planActual, nueva), planActual.id);
+    const deshacer = avisoAgendaPlan.querySelector('button');
+    if (deshacer) deshacer.focus();
+}
+
+function deshacerReprogramacion(contenedor) {
+    if (!reprogramacion) return;
+    const { planId, previa } = reprogramacion;
+    if (!Almacen.guardarAgenda(planId, previa)) {
+        avisarFalloDeGuardado('las fechas');
+        return;
+    }
+    ocultarAvisoAlmacen();
+    reprogramacion = null;
+    mostrarMensajeAgenda(contenedor, 'Volvieron las fechas anteriores.');
+    if (planActual) {
+        leerAgendaPlan();
+        refrescarPlan();
+        btnReprogramarPlan.hidden ? proximaLectura.focus() : btnReprogramarPlan.focus();
+    } else {
+        renderizarInicio();
+        const reprogramar = avisosAtraso.querySelector('button');
+        if (reprogramar) reprogramar.focus();
+    }
+}
+
+avisosAtraso.addEventListener('click', evento => {
+    const boton = evento.target.closest('button[data-reprogramar]');
+    if (boton) reprogramarEnInicio(boton.dataset.reprogramar);
+});
+btnReprogramarPlan.addEventListener('click', reprogramarEnPlan);
+avisoAgendaInicio.addEventListener('click', evento => {
+    if (evento.target.closest('button[data-deshacer-agenda]')) deshacerReprogramacion(avisoAgendaInicio);
+});
+avisoAgendaPlan.addEventListener('click', evento => {
+    if (evento.target.closest('button[data-deshacer-agenda]')) deshacerReprogramacion(avisoAgendaPlan);
+});
+
+btnReiniciar.addEventListener('click', () => {
+    if (!planActual) return;
+    const hechos = hechosDelPlan(planActual);
+    const lecturas = hechos === 1 ? '1 lectura marcada' : `${hechos} lecturas marcadas`;
+    textoReinicio.textContent = `Vas a borrar ${lecturas} de «${planActual.titulo}»${agendaPlan ? ' y sus fechas' : ''}. Tus notas se conservan. Esto no se puede deshacer.`;
+    errorReinicio.hidden = true;
+    errorReinicio.textContent = '';
+    abrirDialogo(dialogoReinicio, cancelarReinicio);
+});
+
+cancelarReinicio.addEventListener('click', () => dialogoReinicio.close());
+
+confirmarReinicio.addEventListener('click', () => {
+    if (!planActual) return;
+    const plan = planActual;
+    if (!Almacen.reiniciarPlan(plan.id)) {
+        errorReinicio.textContent = `No se pudo reiniciar el progreso y no se cambió nada. ${motivoDeFallo()}`.trim();
+        errorReinicio.hidden = false;
+        return;
+    }
+    ocultarAvisoAlmacen();
+    ocultarDeshacer();
+    reprogramacion = null;
+    focoTrasDialogo = tituloPlan;
+    dialogoReinicio.close();
+    leerAgendaPlan();
+    calcularSemanaInicial();
+    reiniciarFormularioInicial();
+    refrescarPlan();
+    mostrarMensajeAgenda(avisoAgendaPlan, `Reiniciaste el progreso de «${plan.titulo}». Tus notas siguen guardadas.`);
+});
+
+// Cambio de día: la portada, el selector y el plan se ponen al día.
+function verificarCambioDeDia() {
+    const hoy = hoyISO();
+    if (hoy === hoyMostrado) return;
+    const campoInicio = elemento('agendaPlanInicio');
+    if (campoInicio && campoInicio.value === hoyMostrado) campoInicio.value = hoy;
+    hoyMostrado = hoy;
+    if (planActual) refrescarPlan();
+    else if (pantallaActual === 'inicio') renderizarInicio();
+    else if (pantallaActual === 'encuentro') renderizarPlanes();
+}
+
+function programarMedianoche() {
+    clearTimeout(temporizadorMedianoche);
+    const ahora = new Date();
+    const medianoche = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 0, 0, 0, 0);
+    const espera = Math.min(2 ** 31 - 1, Math.max(1000, medianoche.getTime() - ahora.getTime() + 300));
+    temporizadorMedianoche = setTimeout(() => {
+        verificarCambioDeDia();
+        programarMedianoche();
+    }, espera);
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    verificarCambioDeDia();
+    programarMedianoche();
+});
+window.addEventListener('focus', verificarCambioDeDia);
+setInterval(verificarCambioDeDia, 60_000);
+
+hoyMostrado = hoyISO();
 aplicarEscalaLector();
 cargarConfiguracionInicial();
 renderizarRuta();
+programarMedianoche();

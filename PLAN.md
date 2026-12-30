@@ -134,6 +134,70 @@ Se conservan las claves de `localStorage`, el foco entre pantallas, el voseo y e
 
 Listo cuando: rutas, Atrás/Adelante y enlace directo se comportan como arriba, los cuatro casos de "Continuar tu lectura" funcionan, y no hay desborde a 320, 390, 768 y 1280px en ambos temas, con letra Normal y Enorme.
 
+## Fase 7 — Fechas, atraso y reinicio
+
+Datos
+- `agenda.js`: funciones puras de fechas, sin DOM ni almacenamiento. `almacen.js` sigue siendo lo único que toca `localStorage`.
+- Clave `agenda:<planId>` = `{ v: 1, inicio: "AAAA-MM-DD", ritmo: "diario" | "habiles", fechas: { "1": "AAAA-MM-DD", ... } }`.
+- Las fechas son días de calendario locales, sin hora. No sumar milisegundos ni usar `new Date("AAAA-MM-DD")`, que interpreta UTC.
+- Ritmo `habiles`: lunes a viernes. Si el inicio cae en fin de semana, el día 1 es el lunes siguiente.
+- El progreso se sigue guardando por número de día. No cambiar las claves ni los datos existentes.
+- Si el plan tiene días que no figuran en `fechas`, completarlos a continuación. Una agenda inválida se trata como corrupta, con copia `:corrupto`.
+
+Elegir fecha
+- En un plan sin agenda: bloque "¿Cuándo empezás?" con campo de fecha (hoy por defecto), ritmo ("Todos los días" por defecto) y la fecha en que terminaría.
+- Es opcional: sin agenda, el plan sigue mostrando "Día N".
+- Se puede cambiar después desde Ajustes, dentro del plan. Recalcula todas las fechas sin borrar el progreso y muestra la nueva fecha final antes de confirmar.
+- Se admiten fechas pasadas y futuras.
+
+Dónde se ve
+- Con agenda, la fecha reemplaza a "Día N" como texto principal en próxima lectura, semana, Deshacer, Continuar y rótulos del lector. "Día N" queda secundario.
+- Formato es-AR: "vie 1 ene". Agregar el año si no es el actual.
+- El selector de semana muestra el rango de fechas. La lectura de hoy se distingue también con texto, no solo con color.
+
+Portada
+- Fecha de hoy completa, siempre visible.
+- En "Continuar tu lectura": lecturas que faltan, fecha de fin y estado.
+- Estados: sin fecha, empieza en N días, al día, hoy sin lectura, N lecturas atrasadas, adelantado, terminado.
+- Atrasada = pendiente con fecha anterior a hoy. La de hoy no cuenta como atrasada.
+- El selector de planes también muestra el atraso de cada plan.
+- Todo se actualiza al cambiar el día, al volver a la pestaña y con el evento `storage`.
+
+Aviso de atraso
+- En la portada y en el plan: "Tenés N lecturas atrasadas" y el botón "Reprogramar desde hoy".
+- Permanece mientras haya atraso. No se puede cerrar y no bloquea la lectura.
+- Reprogramar asigna fechas nuevas solo a las pendientes, en orden y desde hoy según el ritmo. Las leídas conservan su fecha. Mostrar la nueva fecha final y ofrecer Deshacer.
+
+Reiniciar progreso
+- En Ajustes, solo dentro de un plan. Usa un `<dialog>` propio, no `confirm()`.
+- El diálogo nombra el plan y dice cuántas lecturas se van a borrar y que las notas se conservan. El foco inicial va en "Cancelar".
+- Borra `progreso`, `cambiosProgreso` y `agenda` de ese plan. No toca los otros planes, las notas ni los borradores.
+- Si falla a mitad de camino, restaurar todo y avisar.
+- Guardar `reinicio:<planId>` con la fecha y hora, para que el futuro login no recupere marcas viejas.
+
+Verificar con reloj simulado
+- Inicio 2027-01-01 en Patriarcas y Profetas: día 1 = vie 1/1/2027. Termina el 16/9/2027 en ritmo diario y el 29/12/2027 en hábiles.
+- Cambio de mes y de año, 29 de febrero, medianoche con la app abierta, y zonas America/Argentina/Buenos_Aires, Europe/Madrid y America/Santiago.
+- Todos los estados de la portada. Atraso con días salteados. Reprogramar, deshacer y volver a reprogramar.
+- Reinicio: cancelar no cambia nada, confirmar borra solo ese plan, y con falla de cuota se restaura todo.
+- Un usuario con progreso y sin agenda ve lo mismo que antes, salvo la fecha de hoy, las lecturas que faltan y la invitación a elegir fecha.
+- Teclado, foco, voseo, contraste, y sin desborde a 320, 390, 768 y 1280px con letra Normal y Enorme, en ambos temas.
+- Todas las baterías por `file://` y HTTP. Listar las aserciones que cambien y por qué.
+- Capturas de la portada (al día, atrasada, sin fecha), el plan y el diálogo de reinicio, a 390 y 1280px.
+
+## Fase 8 — Libros de Elena de White
+
+1. `libro: true` en `patriarcas-profetas`. El archivo ya está en `libros/`. Pasar las pruebas de "sin libro" a un plan de prueba sin libro.
+2. Extender `verif-libro.cjs` a ambos libros: el texto completo cubierto una sola vez y sin alteraciones. La letra `a` significa algo distinto en cada uno; ya está resuelto en el tercer valor de cada entrada de `paginas`.
+3. Rutas `#libros` (lista) y `#libros/<planId>` (lectura libre), con las mismas reglas de volver y de rutas inválidas.
+4. Lectura libre: reutilizar el lector, sin rango resaltado ni "Ir a mi lectura". Con selector de capítulos y tamaño de letra. Ocultar las notas, que hoy dependen de una referencia del plan.
+5. Recordar el lugar por libro (bloque visible, no píxeles) y ofrecer "Seguir leyendo" en la lista.
+6. La sección está disponible solo si algún plan tiene `libro: true`. Su descripción pasa a "Leer sus libros completos".
+7. En el sitio publicado no hay libros: la sección dice "En preparación" y `#libros` vuelve a la portada. `armar-sitio.sh` sigue excluyendo `libros/`.
+8. Verificar todo eso sobre la carpeta publicable, y que git no rastree `libros/`.
+
+Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
+
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
 - Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.
