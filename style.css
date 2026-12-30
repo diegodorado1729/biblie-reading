@@ -445,7 +445,13 @@ section.aviso-atraso { margin-bottom: var(--space-md); }
 .proxima__dia-n[hidden] + .proxima__titulo { margin-top: var(--space-sm); }
 
 .bloque-agenda { margin-top: var(--space-md); padding: var(--space-md) 0 var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-2); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.bloque-agenda summary { display: flex; align-items: center; min-height: var(--touch); color: var(--color-ink); font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; font-variation-settings: "opsz" 12; cursor: pointer; list-style: none; }
+.bloque-agenda summary::-webkit-details-marker { display: none; }
+.bloque-agenda summary::before { content: "▸"; display: inline-block; width: 1.25em; color: var(--color-accent); transition: transform var(--dur-micro) var(--ease-out); }
+.bloque-agenda[open] summary::before { transform: rotate(90deg); }
 .agenda__ayuda { max-width: 46ch; margin-top: var(--space-xs); color: var(--color-ink); }
+.agenda__aviso { flex: 1 1 100%; margin: 0; color: var(--color-ink); font-family: var(--font-display); font-weight: 700; font-variation-settings: "opsz" 12; }
+.agenda__aviso:empty { display: none; }
 .form-agenda { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); margin-top: var(--space-md); }
 .form-agenda__campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); width: 100%; }
 .campo-agenda { display: grid; gap: var(--space-2xs); min-width: 0; }

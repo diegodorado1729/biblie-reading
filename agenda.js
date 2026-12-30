@@ -132,7 +132,7 @@ const Agenda = (function () {
 
     function resumen(agenda, dias, progreso, hoy) {
         const hechos = dias.filter(dia => progreso[dia] === true).length;
-        const base = { total: dias.length, hechos, faltan: dias.length - hechos, atrasadas: 0, adelantadas: 0, fin: null, empiezaEn: 0, estado: 'sinfecha' };
+        const base = { total: dias.length, hechos, faltan: dias.length - hechos, atrasadas: 0, adelantadas: 0, fin: null, empiezaEn: 0, hoySinLectura: false, estado: 'sinfecha' };
         if (!agenda) return base;
 
         const fechas = agenda.fechas;
@@ -141,6 +141,7 @@ const Agenda = (function () {
         base.adelantadas = dias.filter(dia => progreso[dia] === true && fechas[String(dia)] > hoy).length;
         base.fin = fechaFin(agenda, dias);
         const hoyPendiente = pendientes.some(dia => fechas[String(dia)] === hoy);
+        base.hoySinLectura = agenda.ritmo === 'habiles' && !dias.some(dia => fechas[String(dia)] === hoy);
         const primera = dias.length ? fechas[String(dias[0])] : null;
 
         if (base.faltan === 0) base.estado = 'terminado';
@@ -152,6 +153,12 @@ const Agenda = (function () {
         else if (base.adelantadas > 0) base.estado = 'adelantado';
         else base.estado = 'aldia';
         return base;
+    }
+
+    // ¿Las fechas guardadas son exactamente las que salen de su inicio y su ritmo? Si no, se reprogramaron.
+    function esRegular(agenda, dias) {
+        const regulares = asignar(dias, agenda.inicio, agenda.ritmo);
+        return dias.every(dia => agenda.fechas[String(dia)] === regulares[String(dia)]);
     }
 
     // "vie 1 ene"; con el año si no es el actual.
@@ -167,7 +174,7 @@ const Agenda = (function () {
     }
 
     return {
-        RITMOS, esFecha, esValida, esBisiesto, diasDelMes, sumarDias, diferenciaEnDias, diaDeLaSemana, esHabil,
+        RITMOS, esFecha, esValida, esBisiesto, diasDelMes, esRegular, sumarDias, diferenciaEnDias, diaDeLaSemana, esHabil,
         hoyLocal, primerDia, siguiente, asignar, crear, completar, reprogramar, fechaFin, resumen, formatoCorto, formatoLargo
     };
 })();

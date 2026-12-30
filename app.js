@@ -192,7 +192,7 @@ function textoEstado(resumen) {
     switch (resumen.estado) {
         case 'sinfecha': return 'Sin fecha de inicio';
         case 'empieza': return `Empieza en ${resumen.empiezaEn} ${resumen.empiezaEn === 1 ? 'día' : 'días'}`;
-        case 'aldia': return 'Al día';
+        case 'aldia': return resumen.hoySinLectura ? 'Al día · Hoy no hay lectura' : 'Al día';
         case 'hoy': return 'Lectura de hoy pendiente';
         case 'atrasado': return resumen.atrasadas === 1 ? '1 lectura atrasada' : `${resumen.atrasadas} lecturas atrasadas`;
         case 'adelantado': return resumen.adelantadas === 1 ? 'Adelantado: 1 lectura' : `Adelantado: ${resumen.adelantadas} lecturas`;
@@ -1163,6 +1163,7 @@ function camposAgenda(prefijo) {
             </select>
         </div>
         <p id="${prefijo}Fin" class="agenda__fin" aria-live="polite"></p>
+        <p id="${prefijo}Aviso" class="agenda__aviso" aria-live="polite"></p>
     `;
 }
 
@@ -1176,21 +1177,32 @@ camposAgendaDialogo.innerHTML = `${camposAgenda('agendaDialogo')}
 // Calcula la agenda que resultaría del formulario y muestra la fecha de fin antes de confirmar.
 function vistaPreviaAgenda(prefijo, boton) {
     const salida = elemento(`${prefijo}Fin`);
+    const aviso = elemento(`${prefijo}Aviso`);
     const inicio = elemento(`${prefijo}Inicio`).value;
     const ritmo = elemento(`${prefijo}Ritmo`).value;
+    aviso.textContent = '';
     if (!planActual) return null;
     if (!Agenda.esFecha(inicio)) {
         salida.textContent = 'Elegí una fecha de inicio válida.';
         boton.disabled = true;
         return null;
     }
-    boton.disabled = false;
     const dias = diasDe(planActual);
     const nueva = Agenda.crear(dias, inicio, ritmo);
     const primera = fechaCorta(nueva.fechas[String(dias[0])]);
     const fin = fechaCorta(Agenda.fechaFin(nueva, dias));
-    const actual = agendaPlan ? ` Hoy terminás el ${fechaCorta(Agenda.fechaFin(agendaPlan, dias))}.` : '';
+    const finActual = agendaPlan ? fechaCorta(Agenda.fechaFin(agendaPlan, dias)) : null;
+    const sinCambios = prefijo === 'agendaDialogo' && agendaPlan && inicio === agendaPlan.inicio && ritmo === agendaPlan.ritmo;
+    boton.disabled = Boolean(sinCambios);
+    if (sinCambios) {
+        salida.textContent = `No cambiaste ni el inicio ni el ritmo. Con las fechas actuales terminás el ${finActual}.`;
+        return null;
+    }
+    const actual = finActual ? ` Con las fechas actuales terminás el ${finActual}.` : '';
     salida.textContent = `El día 1 sería el ${primera}. Terminarías el ${fin}.${actual}`;
+    if (prefijo === 'agendaDialogo' && agendaPlan && !Agenda.esRegular(agendaPlan, dias)) {
+        aviso.textContent = 'Reprogramaste este plan. Si guardás, se recalculan todas las fechas desde el nuevo inicio y se pierde esa reprogramación.';
+    }
     return nueva;
 }
 
@@ -1198,6 +1210,7 @@ function reiniciarFormularioInicial() {
     elemento('agendaPlanInicio').value = hoyISO();
     elemento('agendaPlanRitmo').value = 'diario';
     vistaPreviaAgenda('agendaPlan', elemento('guardarAgendaPlan'));
+    bloqueAgenda.open = hechosDelPlan(planActual) === 0;
 }
 
 ['Inicio', 'Ritmo'].forEach(campo => {
