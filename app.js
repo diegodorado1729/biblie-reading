@@ -172,15 +172,19 @@ function escaparHtml(texto) {
         .replaceAll("'", '&#39;');
 }
 
+function urlBiblia(referencia) {
+    const url = new URL('https://www.biblegateway.com/passage/');
+    url.searchParams.set('search', referencia);
+    url.searchParams.set('version', 'RVR1960');
+    return url.href;
+}
+
 function crearEnlaceReferencia(referencia, tipo, dia = '') {
     if (!referencia) return '';
 
     const texto = String(referencia).trim();
     if (tipo === 'biblia') {
-        const url = new URL('https://www.biblegateway.com/passage/');
-        url.searchParams.set('search', texto);
-        url.searchParams.set('version', 'RVR1960');
-        return `<a class="referencia-enlace" href="${escaparHtml(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrí ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
+        return `<a class="referencia-enlace" href="${escaparHtml(urlBiblia(texto))}" target="_blank" rel="noopener noreferrer" aria-label="Abrí ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
     }
 
     return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-dia="${escaparHtml(dia)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
@@ -444,14 +448,16 @@ function mostrarPantalla(nombre) {
     selectorPlanes.classList.toggle('oculto', nombre !== 'encuentro');
     pantallaApp.classList.toggle('oculto', nombre !== 'plan');
     pantallaLibros.classList.toggle('oculto', nombre !== 'libros');
+    document.getElementById('pantallaEscuela').classList.toggle('oculto', nombre !== 'escuela' && nombre !== 'leccion');
+    document.getElementById('btnVolverEscuela').classList.toggle('oculto', nombre !== 'leccion');
     lectorEspiritu.classList.toggle('oculto', nombre !== 'lector');
     document.getElementById('barra').classList.toggle('oculto', nombre === 'lector');
     if (nombre === 'lector') cerrarMenuConfig();
     if (nombre !== 'plan' && nombre !== 'lector') ocultarCelebracion();
     cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
-    marca.classList.toggle('oculto', nombre === 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
-    btnVolverInicio.classList.toggle('oculto', nombre !== 'encuentro' && nombre !== 'libros');
+    btnVolverInicio.classList.toggle('oculto', !['encuentro', 'libros', 'escuela'].includes(nombre));
+    marca.classList.toggle('oculto', nombre === 'plan' || nombre === 'leccion');
     menuPlan.hidden = nombre !== 'plan';
     // Ir al lector y volver no descarta el "Deshacer" de una reprogramación.
     if (nombre === 'lector' || pantallaPrevia === 'lector' && nombre === 'plan') return;
@@ -475,6 +481,7 @@ function mostrarInicio() {
     renderizarInicio();
     const destino = pantallaPrevia === 'encuentro' ? listaSecciones.querySelector('button[data-seccion="encuentro"]')
         : pantallaPrevia === 'libros' ? listaSecciones.querySelector('button[data-seccion="libros-elena-white"]')
+        : pantallaPrevia === 'escuela' || pantallaPrevia === 'leccion' ? listaSecciones.querySelector('button[data-seccion="escuela-sabatica"]')
         : pantallaPrevia === 'plan' ? continuarContenido.querySelector('button') : null;
     moverFocoTrasNavegar(destino || tituloInicio);
 }
@@ -524,6 +531,13 @@ function mostrarSelector() {
     );
 }
 
+function mostrarEscuela(ruta) {
+    mostrarPantalla(ruta.tipo);
+    salirDelPlan();
+    const inicial = rutaInicial;
+    Escuela.mostrar(ruta, destino => { if (!inicial) moverFocoTrasNavegar(destino); });
+}
+
 function idDeRuta() {
     const coincidencia = /^#plan\/([^/?#]+)$/.exec(location.hash);
     if (!coincidencia) return null;
@@ -570,6 +584,8 @@ function resolverRutaLectura() {
 function resolverRuta() {
     if (!location.hash) return { tipo: 'inicio' };
     if (location.hash === '#encuentro') return { tipo: 'encuentro' };
+    const escuela = Escuela.resolver(location.hash, hoyISO());
+    if (escuela) return escuela;
     const lectura = resolverRutaLectura();
     if (lectura) return lectura;
     if (location.hash === '#libros') return planesConLibro().length ? { tipo: 'libros' } : { tipo: 'invalida' };
@@ -597,6 +613,8 @@ function renderizarRuta() {
 
     const diaDejado = lectorDia;
     if (ruta.tipo !== 'lectura') salirDeLaLectura();
+    if (ruta.tipo !== 'escuela' && ruta.tipo !== 'leccion') Escuela.salir();
+    else Escuela.guardar();
 
     if (ruta.tipo === 'plan') {
         if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
@@ -605,6 +623,8 @@ function renderizarRuta() {
         abrirLectura(ruta.plan, ruta.dia);
     } else if (ruta.tipo === 'encuentro') {
         mostrarSelector();
+    } else if (ruta.tipo === 'escuela' || ruta.tipo === 'leccion') {
+        mostrarEscuela(ruta);
     } else if (ruta.tipo === 'libros') {
         mostrarLibros();
     } else if (ruta.tipo === 'libro') {
@@ -1577,6 +1597,7 @@ listaSecciones.addEventListener('click', evento => {
 
 btnVolverPlanes.addEventListener('click', () => volverA('#encuentro'));
 btnVolverInicio.addEventListener('click', () => volverA(''));
+document.getElementById('btnVolverEscuela').addEventListener('click', () => volverA(location.hash.split('/').slice(0, 2).join('/')));
 window.addEventListener('hashchange', cambiarDeRuta);
 
 function cargarConfiguracionInicial() {
@@ -1648,8 +1669,9 @@ window.addEventListener('storage', evento => {
     } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
         if (pantallaActual === 'inicio') renderizarInicio();
         else if (pantallaActual === 'libros') renderizarLibros();
-        else renderizarPlanes();
+        else if (pantallaActual === 'encuentro') renderizarPlanes();
     }
+    if (clave === null || EscuelaFormato.CLAVE.test(clave)) Escuela.alCambiarAlmacen(clave);
     if (!planActual && pantallaActual === 'libros' && (clave === null || /^lugarLibro:/.test(clave))) renderizarLibros();
     if (lectorAbierto() && !modoLibre && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
         actualizarNotas();
@@ -1937,6 +1959,7 @@ function verificarCambioDeDia() {
     if (planActual) refrescarPlan();
     else if (pantallaActual === 'inicio') renderizarInicio();
     else if (pantallaActual === 'encuentro') renderizarPlanes();
+    else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') Escuela.cambiarDia();
 }
 
 function programarMedianoche() {

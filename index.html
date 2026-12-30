@@ -7,6 +7,7 @@
     <link rel="icon" href="data:,">
     <meta name="description" content="Planes de lectura bíblica y de Elena de White para seguir tu progreso día a día.">
     <script src="agenda.js"></script>
+    <script src="escuela-formato.js"></script>
     <script src="almacen.js"></script>
     <script src="respaldo.js"></script>
     <script src="tema.js"></script>
@@ -18,6 +19,7 @@
     <header class="barra" id="barra">
         <div class="contenedor barra__fila">
             <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volvé a todos los planes">← Planes</button>
+            <button id="btnVolverEscuela" class="barra__volver oculto" type="button" aria-label="Volvé a las lecciones">← Lecciones</button>
             <button id="btnVolverInicio" class="barra__volver oculto" type="button" aria-label="Volvé al inicio">← Inicio</button>
             <p id="marca" class="barra__marca">Año Bíblico</p>
             <div class="configuracion">
@@ -115,6 +117,11 @@
                 </div>
                 <ol id="listaLibros" class="lista-planes"></ol>
             </div>
+        </section>
+
+        <section id="pantallaEscuela" class="pantalla oculto" aria-labelledby="tituloEscuela">
+            <div id="escuelaContenido" class="contenedor"></div>
+            <p id="escuelaEstado" class="esc-estado" role="status" aria-live="polite"></p>
         </section>
 
         <section id="pantallaApp" class="pantalla oculto" aria-label="Plan de lectura">
@@ -255,6 +262,9 @@
     <script src="planes/patriarcas-profetas.js"></script>
     <script src="planes/profetas-reyes.js"></script>
     <script src="lector.js"></script>
+    <script src="escuela/2027-1.js"></script>
+    <script src="escuela/diagrama.js"></script>
+    <script src="escuela.js"></script>
     <script src="app.js"></script>
     <script src="respaldo-ui.js"></script>
 </body>

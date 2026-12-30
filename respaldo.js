@@ -26,6 +26,7 @@ const Respaldo = (function () {
         esDia(dia) && esObjeto(cambio) && typeof cambio.hecho === 'boolean' && Number.isFinite(cambio.ts)));
     const esAgenda = objetoDe(valor => Agenda.esValida(valor));
     const esLugar = objetoDe(valor => Number.isInteger(valor.bloque) && valor.bloque >= 0 && typeof valor.capitulo === 'string');
+    const esEscuela = objetoDe(valor => EscuelaFormato.esValido(valor));
     const esListaDeTextos = texto => {
         const valor = leer(texto);
         return Array.isArray(valor) && valor.every(elemento => typeof elemento === 'string');
@@ -40,6 +41,7 @@ const Respaldo = (function () {
         { patron: new RegExp(`^cambiosProgreso:(${PLAN})$`), tipo: 'cambios', valido: esCambios },
         { patron: new RegExp(`^agenda:(${PLAN})$`), tipo: 'agenda', valido: esAgenda },
         { patron: new RegExp(`^reinicio:(${PLAN})$`), tipo: 'reinicio', valido: esInstante },
+        { patron: EscuelaFormato.CLAVE, tipo: 'escuela', valido: esEscuela },
         { patron: /^notasLector:[^\n]{1,200}$/, tipo: 'notas', valido: esListaDeTextos },
         { patron: /^resaltadosLector:[^\n]{1,200}$/, tipo: 'resaltados', valido: esListaDeTextos },
         { patron: /^borradorNota:[^\n]{1,200}$/, tipo: 'borrador', valido: texto => texto.length > 0 },
@@ -248,6 +250,9 @@ const Respaldo = (function () {
             if (['progreso', 'cambios', 'agenda', 'reinicio'].includes(tipo)) return;
             if (!(clave in actual) || !esValorValido(clave, actual[clave])) datos[clave] = archivo[clave];
             else if (tipo === 'notas' || tipo === 'resaltados') datos[clave] = unir(actual[clave], archivo[clave]);
+            else if (tipo === 'escuela') {
+                fijar(datos, clave, EscuelaFormato.combinar(leer(actual[clave]), leer(archivo[clave])), [actual[clave], archivo[clave]]);
+            }
         });
         return { datos, planes };
     }

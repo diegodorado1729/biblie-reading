@@ -288,6 +288,8 @@ Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
 
 ## Fase 13 — La sección y las notas
 
+✅ 13A hecha (30/12/2026): puntos 1–7, 9, 11–13 y la nota del día. Falta 13B: notas por párrafo, subrayados, "Mis notas de la semana" y sus pruebas. El formato guardado está en `escuela-formato.js`.
+
 Navegación
 1. Rutas: `#escuela` (abre el día de hoy), `#escuela/<trimestre>` (las 13 lecciones) y `#escuela/<trimestre>/<lección>/<día>`. Mismas reglas de volver y de rutas inválidas. Actualizar la tarjeta de la portada.
 2. El sábado, `#escuela` abre la lección que se estudia ese día en la clase y ofrece "Empezar la lección siguiente". Antes o después del trimestre, muestra la lista.

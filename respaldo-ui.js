@@ -54,6 +54,7 @@
     }
 
     async function exportar(salida) {
+        Escuela.guardar();
         const ahora = new Date();
         const { archivo, omitidas } = Respaldo.construir(volcadoActual(), ahora);
         const nombre = Respaldo.nombreDeArchivo(Agenda.hoyLocal(ahora));
@@ -99,6 +100,14 @@
             cuenta[planId] = (cuenta[planId] || 0) + JSON.parse(texto).length;
         });
         return cuenta;
+    }
+
+    // Respuestas y notas de Escuela Sabática con texto.
+    function textosDeEscuela(datos) {
+        return Object.entries(datos).reduce((suma, [clave, texto]) => {
+            if (!EscuelaFormato.CLAVE.test(clave) || !Respaldo.esValorValido(clave, texto)) return suma;
+            return suma + Object.values(JSON.parse(texto).elementos).filter(e => e.texto).length;
+        }, 0);
     }
 
     function calcular() {
@@ -182,6 +191,14 @@
             cuerpo.append(bloque);
         });
 
+        const [aca, enArchivo] = [textosDeEscuela(calculo.actual), textosDeEscuela(pendiente.datos)];
+        if (aca || enArchivo) {
+            const bloque = nodo('section', '', 'importar__plan');
+            bloque.append(nodo('h3', 'Escuela Sabática'),
+                nodo('p', `Respuestas y notas: acá ${aca}, en el archivo ${enArchivo}, quedarán ${textosDeEscuela(calculo.final)}.`));
+            cuerpo.append(bloque);
+        }
+
         const reemplaza = pendiente.modo === 'reemplazar';
         if (reemplaza) {
             cuerpo.append(nodo('p', 'Reemplazar borra el progreso, las fechas, las notas y las preferencias de este dispositivo que no estén en el archivo. Podés exportar antes lo actual.', 'importar__alerta'));
@@ -225,6 +242,7 @@
     }
 
     async function leerArchivo(fichero) {
+        Escuela.guardar();
         let resultado;
         if (fichero.size > Respaldo.TAMANO_MAXIMO) {
             resultado = { ok: false, error: 'El archivo es demasiado grande para ser un respaldo.' };
@@ -260,7 +278,8 @@
             calcularSemanaInicial();
             reiniciarFormularioInicial();
             refrescarPlan();
-        } else if (pantallaActual === 'inicio') renderizarInicio();
+        } else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') Escuela.refrescar();
+        else if (pantallaActual === 'inicio') renderizarInicio();
         else if (pantallaActual === 'libros') renderizarLibros();
         else renderizarPlanes();
     }

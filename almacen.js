@@ -63,6 +63,7 @@ const Almacen = (function () {
         }
         if (!esObjeto(valor)) return { valor: null, corrupto: true };
         if (tipo === 'agenda' && !Agenda.esValida(valor)) return { valor: null, corrupto: true };
+        if (tipo === 'escuela' && !EscuelaFormato.esValido(valor)) return { valor: null, corrupto: true };
         return { valor, corrupto: false };
     }
 
@@ -186,6 +187,15 @@ const Almacen = (function () {
     function guardarUltimoPlan(planId) {
         ultimoError = null;
         return escribirTexto(CLAVE_ULTIMO_PLAN, String(planId));
+    }
+
+    // { v, elementos } de una lección; vacío si no hay nada o está dañado (se copia a ":corrupto" al escribir).
+    function leerEscuela(clave) {
+        return analizar(leerTexto(clave), 'escuela').valor || EscuelaFormato.vacio();
+    }
+
+    function guardarEscuela(clave, valor) {
+        return escribirJSON(clave, valor, 'escuela');
     }
 
     function claveNotas(ref) {
@@ -365,6 +375,8 @@ const Almacen = (function () {
         ultimoCambio,
         leerUltimoPlan,
         guardarUltimoPlan,
+        leerEscuela,
+        guardarEscuela,
         claveNotas,
         leerProgreso,
         marcarDia,

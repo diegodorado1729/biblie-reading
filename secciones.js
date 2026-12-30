@@ -17,7 +17,8 @@ const SECCIONES = [
         id: 'escuela-sabatica',
         titulo: 'Escuela Sabática',
         descripcion: 'La lección de cada semana.',
-        disponible: false,
+        ruta: '#escuela',
+        disponible: true,
         imagen: 'sabatica',
         credito: {
             autor: 'Ben White',

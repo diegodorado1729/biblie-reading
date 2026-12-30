@@ -1,6 +1,6 @@
 // Línea de tiempo de una lección, en SVG adaptable. Se arma con el DOM a partir de los datos del
 // bloque { t: 'diagrama' }: nada del archivo se interpreta como HTML. Usa currentColor.
-function dibujarDiagrama(bloque) {
+function dibujarDiagrama(bloque, pintar) {
     const NS = 'http://www.w3.org/2000/svg';
     const plano = valor => (Array.isArray(valor) ? valor.map(s => (typeof s === 'string' ? s : s.texto)).join('') : valor);
     const crear = (padre, tipo, atributos, texto) => {
@@ -14,7 +14,7 @@ function dibujarDiagrama(bloque) {
     const figura = document.createElement('figure');
     figura.className = 'diagrama';
     const titulo = document.createElement('figcaption');
-    titulo.textContent = plano(bloque.titulo);
+    pintar(titulo, bloque.titulo);
     figura.appendChild(titulo);
 
     // Vertical, para que las etiquetas se lean a 320px sin encoger el texto.
@@ -50,5 +50,13 @@ function dibujarDiagrama(bloque) {
         crear(svg, 'circle', { cx: x, cy: ys[i], r: 6, fill: 'var(--color-paper, #fff)', stroke: 'currentColor', 'stroke-width': 2 });
         crear(svg, 'text', { x: x - 12, y: ys[i] + 4, fill: 'currentColor', 'text-anchor': 'end', 'font-weight': 700 }, hito);
     });
+
+    // La misma información en texto, con los versículos como enlaces (dentro del SVG no lo son).
+    const texto = document.createElement('p');
+    // La descripción termina nombrando el período de 2300 años: esa parte va con su enlace.
+    texto.textContent = bloque.descripcion.replace(/2300 años[^.]*\.$/, '');
+    bloque.tramos.filter(tramo => Array.isArray(tramo.texto)).forEach(tramo => pintar(texto, tramo.texto));
+    texto.append('.');
+    figura.appendChild(texto);
     return figura;
 }
