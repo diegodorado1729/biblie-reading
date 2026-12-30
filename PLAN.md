@@ -196,7 +196,7 @@ Verificar con reloj simulado
 7. En el sitio publicado no hay libros: la sección dice "En preparación" y `#libros` vuelve a la portada. `armar-sitio.sh` sigue excluyendo `libros/`.
 8. Verificar todo eso sobre la carpeta publicable, y que git no rastree `libros/`.
 
-## Fase 9 — Respaldo
+## Fase 9 — Respaldo ✅ Hecha (30/12/2026)
 
 1. En Ajustes: "Exportar respaldo" e "Importar respaldo".
 2. Archivo JSON: `{ app: "biblie-reading", v: 1, exportado, datos }`. Nombre: `anio-biblico-respaldo-AAAA-MM-DD.json`.
@@ -208,7 +208,7 @@ Verificar con reloj simulado
 6. Todo o nada: si falla una escritura, restaurar lo anterior y avisar.
 7. Probar: ida y vuelta idéntica, importar dos veces da lo mismo, archivo roto, ajeno, enorme y de versión futura, falla de cuota, HTML dentro de una nota, y datos de `556bde2`.
 
-## Fase 10 — Lector integrado
+## Fase 10 — Lector integrado ✅ Hecha (30/12/2026)
 
 1. El lector deja de ser `<dialog>` y pasa a ser una pantalla. Rutas: `#plan/<id>/leer/<dia>` y `#libros/<id>`. Mantener las reglas de volver; una ruta inválida va al plan. Eliminar el `pushState` especial del lector.
 2. Desde 900px: lector a un costado con cerca del 70% del ancho y panel lateral fijo con la lectura: fecha, día, título, referencia bíblica, referencia del libro, casilla "Marcar como leída" y notas.
@@ -221,7 +221,7 @@ Verificar con reloj simulado
 9. Al volver al plan, conservar la semana y el foco en la lectura que se abrió.
 10. Probar 320, 390, 768, 900 y 1280px, celular horizontal, letra Enorme, ambos temas, teclado, recarga, Atrás y Adelante, y dos pestañas. Repetir sobre la carpeta publicable.
 
-## Fase 11 — Portada y movimiento
+## Fase 11 — Portada y movimiento ✅ Hecha (30/12/2026)
 
 **Paso 1, imágenes (hacer y frenar):**
 - Buscar 3 candidatas por sección en Wikimedia Commons, solo de dominio público, CC0 o CC BY. Verificar la licencia en la página de cada archivo.
@@ -249,6 +249,8 @@ Verificar con reloj simulado
 Actualizar las pruebas del lector, listar las aserciones que cambien y por qué, y renovar las capturas.
 
 Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
+
+**Pendiente de las Fases 9 a 11:** probar en celular real, Safari y Firefox.
 
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.

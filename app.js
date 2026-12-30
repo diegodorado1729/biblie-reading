@@ -415,6 +415,7 @@ function tarjetaDeSeccion(seccion) {
                         </span>
                     </span>
                     <span class="tarjeta__cara tarjeta__dorso" aria-hidden="true">
+                        <span class="tarjeta__titulo-dorso">${escaparHtml(seccion.titulo)}</span>
                         <span class="tarjeta__descripcion" id="descripcion-${id}">${escaparHtml(seccion.descripcion)}</span>
                         <span class="tarjeta__accion">${disponible ? 'Entrar' : 'En preparación'}</span>
                     </span>

@@ -220,7 +220,8 @@ html.texto-enorme .barra { position: static; }
 .tarjeta__estado,
 .tarjeta__accion { font-family: var(--font-display); font-size: 0.875rem; font-weight: 600; font-variation-settings: "opsz" 12; }
 .tarjeta__dorso { flex: 1; gap: var(--space-sm); padding: var(--space-sm) var(--space-md) var(--space-md); line-height: 1.35; }
-.tarjeta__accion { display: none; }
+.tarjeta__accion,
+.tarjeta__titulo-dorso { display: none; }
 
 /* El botón (área sensible) no gira: gira su contenido, que no recibe el puntero, para que no parpadee en los bordes. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -229,6 +230,7 @@ html.texto-enorme .barra { position: static; }
     html:not(.movimiento-reducido) .tarjeta__cara { grid-area: 1 / 1; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
     html:not(.movimiento-reducido) .tarjeta__frente { width: 100%; min-height: 100%; }
     html:not(.movimiento-reducido) .tarjeta__dorso { justify-content: center; align-items: flex-start; padding: var(--space-lg); background: var(--color-tarjeta); font-size: 1.25rem; transform: rotateY(180deg); }
+    html:not(.movimiento-reducido) .tarjeta__titulo-dorso { display: block; font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem); font-weight: 800; font-variation-settings: "wdth" 75, "opsz" 96; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: anywhere; }
     html:not(.movimiento-reducido) .tarjeta__accion { display: inline-block; padding: var(--space-2xs) var(--space-md); border: var(--rule-hair) solid currentcolor; font-size: 1rem; }
     html:not(.movimiento-reducido) .tarjeta:hover .tarjeta__giro,
     html:not(.movimiento-reducido) .tarjeta:focus-visible .tarjeta__giro { transform: rotateY(180deg); }
