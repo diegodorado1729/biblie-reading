@@ -1108,3 +1108,42 @@ html.acento-tinta a, html.acento-tinta .ref-texto, html.acento-tinta .boton-refe
     }
     .aviso-seccion { background-image: none !important; }
 }
+
+/* ===== Notas por párrafo y subrayados ===== */
+.esc-lectura { padding-right: 28px; }
+.esc-bloque { position: relative; min-height: var(--touch); }
+.esc-bloque > :first-child { margin-top: 0; }
+.esc-bloque__nota { position: absolute; top: 0; left: calc(100% - 16px + 1px); width: var(--touch); height: var(--touch); padding: 0; border: 0; background: none; color: var(--color-muted); font-size: 1.1rem; cursor: pointer; }
+.esc-bloque__nota:hover { color: var(--color-accent); }
+/* Solo aparece con el teclado: subraya el párrafo entero sin tener que seleccionar. */
+.esc-bloque__todo:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.esc-bloque__todo:focus-visible { min-height: var(--touch); padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-display); font-size: 1rem; }
+.esc-notas-bloque { position: relative; display: grid; gap: var(--space-xs); font-size: 0.92em; }
+.esc-notas-bloque:not(:empty) { margin-top: var(--space-xs); padding-left: var(--space-sm); border-left: var(--rule-heavy) solid var(--color-rule-2); }
+.esc-nota .boton-texto { margin: 0; }
+mark.esc-sub { background: var(--color-lectura); box-shadow: inset 0 -2px 0 var(--color-accent); color: inherit; cursor: pointer; }
+.barra-seleccion { position: fixed; z-index: 250; right: 0; bottom: 0; left: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm) calc(var(--space-xs) + env(safe-area-inset-bottom)); border-top: var(--rule-heavy) solid var(--color-ink); background: var(--color-paper); }
+.barra-seleccion[hidden] { display: none; }
+.esc-a-notas { display: block; margin: var(--space-xs) 0 0 auto; }
+.esc-misnotas { max-width: 40rem; margin-inline: auto; color: var(--color-ink); overflow-wrap: anywhere; }
+.esc-misnotas > * + * { margin-top: var(--space-sm); }
+.esc-misnotas h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); }
+.esc-misnotas__dia { padding-top: var(--space-md); border-top: var(--rule-heavy) solid var(--color-ink); }
+.esc-misnotas__dia h2 { font-size: 1.3rem; }
+.esc-misnotas__item { padding-block: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.esc-misnotas__item blockquote { margin: var(--space-2xs) 0; padding-left: var(--space-sm); border-left: var(--rule-hair) solid var(--color-rule-2); font-style: italic; }
+.esc-misnotas__item blockquote.esc-misnotas__sub { border-left: var(--rule-heavy) solid var(--color-accent); font-style: normal; }
+.esc-ver { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--color-accent); font-family: var(--font-display); font-size: 1rem; }
+@media (min-width: 900px) {
+    .esc-columnas { --margen: clamp(14rem, 24vw, 20rem); grid-template-columns: minmax(0, 40rem) var(--margen); gap: calc(var(--space-xl) + var(--space-sm)); }
+    .esc-margen { position: static; }
+    .esc-lectura { padding-right: 0; }
+    .esc-bloque__nota { left: calc(100% + 2px); }
+    .esc-notas-bloque { position: absolute; top: 0; left: calc(100% + var(--space-xl) + var(--space-sm)); width: var(--margen); }
+    .esc-notas-bloque:not(:empty) { margin-top: 0; }
+}
+@media print {
+    .barra, .aviso-lugar, .esc-estado, .mensaje-lugar, .barra-seleccion, .esc-siguiente, .esc-misnotas button, .esc-misnotas__acciones, .esc-misnotas [role="status"], .esc-ver { display: none !important; }
+    .esc-misnotas { max-width: none; }
+    .esc-misnotas__item { break-inside: avoid; }
+}

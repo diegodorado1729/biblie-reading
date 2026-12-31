@@ -14,7 +14,7 @@ const AVISOS = {
     'escuela-sabatica': {
         imagen: 'sabatica',
         titulo: 'Qué hay y qué falta',
-        texto: 'La lección está completa, incluida con autorización. En desarrollo: notas por párrafo, subrayados, resumen de la semana y material para maestros.'
+        texto: 'La lección está completa, incluida con autorización. Podés escribir notas por párrafo, subrayar y ver las notas de la semana. En desarrollo: material para maestros.'
     },
     biblia: {
         imagen: 'biblia',

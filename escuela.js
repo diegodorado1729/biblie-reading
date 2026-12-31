@@ -76,7 +76,7 @@ const Escuela = (function () {
         if (!indice) return { tipo: 'invalida' };
         if (numero === undefined) return { tipo: 'escuela', trimestre };
         const leccion = indice.lecciones.find(l => String(l.n) === numero);
-        if (leccion && !resto.length && leccion.dias.some(d => d.id === dia)) return { tipo: 'leccion', trimestre, n: leccion.n, dia };
+        if (leccion && !resto.length && (dia === 'notas' || leccion.dias.some(d => d.id === dia))) return { tipo: 'leccion', trimestre, n: leccion.n, dia };
         reemplazar(hashLista(trimestre));
         return { tipo: 'escuela', trimestre };
     }
@@ -261,6 +261,10 @@ const Escuela = (function () {
 
     function refrescarCampos() {
         if (!vista || !vista.n) return;
+        if (vista.dia === 'notas') {
+            redibujarConFoco(contenedor(), dibujarMisNotas);
+            return;
+        }
         contenedor().querySelectorAll('button[data-plegado]').forEach(agregar => {
             if ((elemento(agregar.dataset.plegado) || {}).texto) agregar.abrirCampo();
         });
@@ -274,6 +278,7 @@ const Escuela = (function () {
         if (casilla) casilla.checked = Boolean((elemento(`estudiado:${vista.dia}`) || {}).hecho);
         marcarDias();
         dibujarSinUbicar();
+        Anotaciones.dibujar();
         ajustarTodos();
     }
 
@@ -411,8 +416,12 @@ const Escuela = (function () {
                     nuevo = parrafo({ pregunta: 'esc-pregunta', cita: 'esc-cita' }[bloque.t] || '', bloque.x);
                     if (bloque.capital) nuevo.classList.add('esc-capital');
             }
-            if (bloque.t !== 'campo') nuevo.dataset.bloque = bloque.id;
-            salida.push(nuevo);
+            if (bloque.t === 'campo') {
+                salida.push(nuevo);
+                return;
+            }
+            nuevo.dataset.bloque = bloque.id;
+            salida.push(Anotaciones.envolver(nuevo, bloque));
         });
         return salida;
     }
@@ -483,7 +492,7 @@ const Escuela = (function () {
 
     // Hoy y completados se distinguen con forma y con texto accesible, no solo con color.
     function marcarDias() {
-        if (!vista || !vista.n) return;
+        if (!vista || !vista.n || vista.dia === 'notas') return;
         const hoy = hoyISO();
         const leccion = indiceDe(vista.trimestre).lecciones[vista.n - 1];
         contenedor().querySelectorAll('.esc-dia').forEach(b => {
@@ -504,12 +513,12 @@ const Escuela = (function () {
         const leccion = indice.lecciones[vista.n - 1];
         const siguiente = indice.lecciones[vista.n];
         caja.replaceChildren();
-        caja.hidden = !(siguiente && leccion.sabado === hoyISO());
+        caja.hidden = leccion.sabado !== hoyISO();
         if (caja.hidden) return;
-        caja.append(
-            nodo('p', '', `Hoy se estudia en clase la lección ${leccion.n}.`),
-            boton('boton', 'Empezar la lección siguiente', () => irADia(siguiente.n, 'sab'))
-        );
+        const pasos = nodo('div', 'esc-pasos');
+        pasos.append(boton('boton boton--principal', 'Mis notas de la semana', () => irADia(leccion.n, 'notas')));
+        if (siguiente) pasos.append(boton('boton', 'Empezar la lección siguiente', () => irADia(siguiente.n, 'sab')));
+        caja.append(nodo('p', '', `Hoy se estudia en clase la lección ${leccion.n}.`), pasos);
     }
 
     function cambiarTamano(paso) {
@@ -525,6 +534,7 @@ const Escuela = (function () {
         lectura.style.fontSize = `${1.15 * escala / 100}rem`;
         document.getElementById('escuelaEscala').textContent = `${escala}%`;
         ajustarTodos();
+        Anotaciones.acomodar();
     }
 
     function controlDeTamano() {
@@ -600,8 +610,25 @@ const Escuela = (function () {
             .filter(([id, e]) => EscuelaFormato.tipoDe(id) === 'respuesta' && e.texto && !conocidas.has(id))
             .sort(([a], [b]) => a.localeCompare(b));
         caja.replaceChildren();
-        caja.hidden = !sueltas.length;
+        const completa = textoDe(vista.trimestre)?.lecciones[vista.n - 1];
+        const perdidas = completa ? Anotaciones.sinUbicar(completa.dias.flatMap(d => d.bloques.filter(b => b.id))) : [];
+        caja.hidden = !sueltas.length && !perdidas.length;
         if (caja.hidden) return;
+        if (perdidas.length) {
+            caja.append(nodo('h2', '', 'Notas y subrayados sin ubicar'),
+                nodo('p', 'esc-aviso', 'El párrafo cambió al actualizar la lección. Siguen guardados.'));
+            perdidas.forEach(({ id, tipo, texto, bloque }) => {
+                const dia = /-(sab|dom|lun|mar|mie|jue|vie)-/.exec(bloque)[1];
+                const item = nodo('div', 'esc-suelta');
+                const borrar = boton('boton-texto', 'Borrar', () => {
+                    Anotaciones.borrar(id);
+                    dibujarSinUbicar();
+                });
+                item.append(nodo('p', 'etiqueta', `${tipo} de ${NOMBRES[dia].toLowerCase()}`), nodo('p', 'esc-suelta__texto', texto), borrar);
+                caja.append(item);
+            });
+        }
+        if (!sueltas.length) return;
         caja.append(
             nodo('h2', '', 'Respuestas sin ubicar'),
             nodo('p', 'esc-aviso', 'La pregunta cambió al actualizar la lección. Tus respuestas siguen guardadas.')
@@ -655,12 +682,50 @@ const Escuela = (function () {
 
         const columnas = nodo('div', 'esc-columnas');
         columnas.append(lectura, notaDelDia());
-        contenedor().replaceChildren(siguiente, barra, columnas);
+        const aMisNotas = boton('boton-texto esc-a-notas', 'Mis notas de la semana', () => irADia(leccion.n, 'notas'));
+        aMisNotas.dataset.foco = 'misnotas';
+        contenedor().replaceChildren(siguiente, barra, aMisNotas, columnas);
+        Anotaciones.dibujar();
         marcarDias();
         ofrecerSiguiente();
         dibujarSinUbicar();
         aplicarTamano();
-        document.fonts?.ready.then(ajustarTodos);
+        document.fonts?.ready.then(() => {
+            ajustarTodos();
+            Anotaciones.acomodar();
+        });
+    }
+
+    /* ---------- mis notas de la semana ---------- */
+
+    let destinoPendiente = null;
+
+    function dibujarMisNotas() {
+        const leccion = indiceDe(vista.trimestre).lecciones[vista.n - 1];
+        const completa = textoDe(vista.trimestre)?.lecciones[vista.n - 1];
+        const guardada = leccionGuardada(claveActual());
+        const elementos = { ...guardada.base.elementos, ...guardada.pendientes };
+        const { trimestre, n } = vista;
+        contenedor().replaceChildren(MisNotas.dibujar({
+            titulo: `Lección ${n}: ${leccion.titulo}`,
+            grupos: MisNotas.reunir(leccion, completa, elementos, fechaDeDia),
+            hashDe: dia => hashDia(trimestre, n, dia),
+            alIr: (dia, destino) => {
+                destinoPendiente = destino;
+                navegarA(hashDia(trimestre, n, dia));
+            }
+        }));
+    }
+
+    // Deja a la vista el lugar pedido desde "Mis notas".
+    function irAlDestino() {
+        const destino = destinoPendiente && contenedor().querySelector(destinoPendiente);
+        destinoPendiente = null;
+        if (!destino) return false;
+        if (!destino.matches('textarea')) destino.tabIndex = -1;
+        destino.scrollIntoView({ block: 'center' });
+        destino.focus({ preventScroll: true });
+        return true;
     }
 
     /* ---------- lista de lecciones ---------- */
@@ -744,14 +809,17 @@ const Escuela = (function () {
         const mismaVista = vista;
         borrada = null;
         estado('');
+        Anotaciones.ocultar();
 
         const terminar = () => {
             if (vista !== mismaVista) return;
-            if (vista.n) dibujarDia();
+            if (vista.dia === 'notas') dibujarMisNotas();
+            else if (vista.n) dibujarDia();
             else dibujarLista();
             const cambio = !anterior || anterior.n !== vista.n || anterior.dia !== vista.dia;
             if (anterior?.n && vista.n && cambio) window.scrollTo(0, 0);
             const destino = foco && contenedor().querySelector(`[data-foco="${CSS.escape(foco)}"]:not(:disabled)`);
+            if (irAlDestino()) return;
             if (destino) destino.focus({ preventScroll: true });
             else moverFoco(document.getElementById('tituloEscuela'));
         };
@@ -765,6 +833,7 @@ const Escuela = (function () {
     }
 
     function salir() {
+        Anotaciones.ocultar();
         guardar();
         vista = null;
     }
@@ -785,7 +854,9 @@ const Escuela = (function () {
         guardar();
         const actual = vista;
         cargarTexto(actual.trimestre, () => {
-            if (vista === actual) dibujarDia();
+            if (vista !== actual) return;
+            if (actual.dia === 'notas') dibujarMisNotas();
+            else dibujarDia();
         });
     }
 
@@ -793,6 +864,17 @@ const Escuela = (function () {
         alCambiarAlmacen(null);
         if (vista && vista.n) aplicarTamano();
     }
+
+    Anotaciones.preparar({
+        lectura: () => (vista && vista.n ? contenedor().querySelector('.esc-lectura') : null),
+        elementos: () => {
+            const guardada = leccionGuardada(claveActual());
+            return { ...guardada.base.elementos, ...guardada.pendientes };
+        },
+        cambiar,
+        guardar,
+        ajustar: ajustarAlto
+    });
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') guardar();
