@@ -74,11 +74,10 @@ const BibliaLector = (function () {
 
     /* ---------- entrada y libro ---------- */
 
-    // La cita escrita: un libro solo abre su página; una cita, el capítulo.
-    function destinoDe(cita) {
-        const libro = Biblia.libroPorNombre(cita);
-        if (libro) return libro.versiculos.length === 1 ? ruta(libro, 1) : ruta(libro);
-        const pasajes = Biblia.analizar(cita);
+    // Un libro solo abre su página; con capítulo o versículo, el lector.
+    function destinoDe(libro, resto) {
+        if (!resto) return libro.versiculos.length === 1 ? ruta(libro, 1) : ruta(libro);
+        const pasajes = Biblia.analizar(`${libro.nombre} ${resto}`);
         if (!pasajes) return null;
         const { libro: del, desde, rangos } = pasajes[0];
         if (!rangos.length) return ruta(del, desde);
@@ -105,13 +104,30 @@ const BibliaLector = (function () {
         const linea = nodo('div', 'biblia-buscar__linea');
         linea.append(campo, ir);
         forma.append(etiqueta, linea, error);
-        campo.addEventListener('input', () => { error.textContent = ''; });
+        const opciones = nodo('div', 'biblia-buscar__opciones');
+        opciones.setAttribute('role', 'status');
+        forma.append(opciones);
+        campo.addEventListener('input', () => {
+            error.textContent = '';
+            opciones.replaceChildren();
+        });
+        const noEncontrada = () => { error.textContent = 'No encontramos esa cita. Probá con «Juan 3:16» o «sal 23».'; };
+        const abrirCita = (libro, resto) => {
+            const destino = destinoDe(libro, resto);
+            if (destino) navegarA(destino);
+            else noEncontrada();
+        };
         forma.addEventListener('submit', evento => {
             evento.preventDefault();
             if (!campo.value.trim()) return;
-            const destino = destinoDe(campo.value);
-            if (destino) navegarA(destino);
-            else error.textContent = 'No encontramos esa cita. Probá con «Juan 3:16» o «sal 23».';
+            opciones.replaceChildren();
+            const hallado = Biblia.buscar(campo.value);
+            if (!hallado) noEncontrada();
+            else if (hallado.libros.length === 1) abrirCita(hallado.libros[0], hallado.resto);
+            else {
+                opciones.append(nodo('p', '', '¿Cuál buscás?'), ...hallado.libros.map(libro =>
+                    boton('boton', `${libro.nombre} ${hallado.resto}`.trim(), () => abrirCita(libro, hallado.resto))));
+            }
         });
         return forma;
     }
@@ -236,7 +252,8 @@ const BibliaLector = (function () {
 
     function guardarLugar() {
         clearTimeout(temporizador);
-        if (!actual || !listo) return;
+        // Una consulta (ruta con versículos) no pisa la lectura en curso.
+        if (!actual || !listo || actual.consulta) return;
         const lugar = { libro: actual.libro.id, capitulo: actual.capitulo, versiculo: primerVersiculoVisible() };
         if (!Almacen.guardarLugarBiblia(lugar)) avisarFalloDeGuardado('el lugar donde quedaste', true);
     }
@@ -261,11 +278,29 @@ const BibliaLector = (function () {
         const hecho = evento.target.checked;
         if (actual && Almacen.marcarCapitulo(`${actual.libro.id}:${actual.capitulo}`, hecho)) {
             ocultarAvisoAlmacen();
+            if (hecho && actual.consulta) adoptarConsulta();
             marcarCasillas();
         } else {
             evento.target.checked = !hecho;
             avisarFalloDeGuardado('el capítulo leído', true);
         }
+    }
+
+    // Marcar como leído un capítulo consultado lo convierte en tu lectura.
+    function adoptarConsulta() {
+        actual.consulta = false;
+        history.replaceState(history.state, '', `${location.pathname}${location.search}${ruta(actual.libro, actual.capitulo)}`);
+        guardarLugar();
+        ofrecerVuelta();
+    }
+
+    // Mientras dura la consulta se ofrece volver a la lectura guardada.
+    function ofrecerVuelta() {
+        const lugar = actual && actual.consulta && Almacen.leerLugarBiblia();
+        const libro = lugar && Biblia.libro(lugar.libro);
+        const volver = elemento('bibliaVolverLectura');
+        volver.hidden = !libro;
+        if (libro) volver.textContent = `Volver a tu lectura: ${nombreCapitulo(libro, lugar.capitulo)}`;
     }
 
     // Pasar de capítulo reemplaza la entrada del historial: "Volver" no retrocede capítulo por capítulo.
@@ -340,8 +375,9 @@ const BibliaLector = (function () {
         salirDelLector();
         const este = ++pedido;
         const guardado = Almacen.leerLugarBiblia();
-        actual = { libro, capitulo, versiculos };
+        actual = { libro, capitulo, versiculos, consulta: Boolean(versiculos) };
         mostrarPantalla('lectorBiblia');
+        ofrecerVuelta();
         window.scrollTo(0, 0);
         titulo.textContent = nombreCapitulo(libro, capitulo);
         elemento('versionCapitulo').textContent = Biblia.version.nombre;
@@ -393,8 +429,10 @@ const BibliaLector = (function () {
 
     // Otra pestaña o un respaldo cambiaron lo guardado.
     function refrescar() {
-        if (actual) marcarCasillas();
-        else if (pantallaActual === 'biblia') redibujarConFoco(entrada, () => (libroAbierto ? dibujarLibro(libroAbierto) : dibujarEntrada()));
+        if (actual) {
+            marcarCasillas();
+            ofrecerVuelta();
+        } else if (pantallaActual === 'biblia') redibujarConFoco(entrada, () => (libroAbierto ? dibujarLibro(libroAbierto) : dibujarEntrada()));
     }
 
     // Fila de "Para hoy": la lectura libre, sin casilla.
@@ -411,6 +449,11 @@ const BibliaLector = (function () {
     }
 
     casilla.addEventListener('change', marcar);
+    elemento('bibliaVolverLectura').addEventListener('click', () => {
+        const lugar = Almacen.leerLugarBiblia();
+        const libro = lugar && Biblia.libro(lugar.libro);
+        if (libro) irACapitulo(libro, lugar.capitulo);
+    });
     selectorLibro.addEventListener('change', () => irACapitulo(Biblia.libro(selectorLibro.value), 1));
     selectorCapitulo.addEventListener('change', () => irACapitulo(actual.libro, Number(selectorCapitulo.value)));
     elemento('bibliaAntes').addEventListener('click', () => pasarCapitulo(-1));

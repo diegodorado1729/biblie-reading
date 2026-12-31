@@ -126,9 +126,59 @@ const Biblia = (function () {
         return cargas[archivo];
     }
 
+    /* ---------- buscador ---------- */
+
+    // Abreviaturas habituales, además de las del índice. En los libros numerados van sin el número.
+    // Solo las usa el buscador: las citas de los planes y la lección se resuelven con las del índice.
+    const HABITUALES = {
+        genesis: 'gn gen ge', exodo: 'ex exo', levitico: 'lv lev le', numeros: 'nm num nu', deuteronomio: 'dt deut deu',
+        josue: 'jos', jueces: 'jue jc', rut: 'rt', samuel: 's sa sam sm', reyes: 'r re rey', cronicas: 'cr cro cron',
+        esdras: 'esd', nehemias: 'ne neh', ester: 'est', job: 'jb', salmos: 'sal salmo slm', proverbios: 'pr pro prov prv',
+        eclesiastes: 'ec ecl ecle', cantares: 'cnt cant ct cantardeloscantares', isaias: 'is isa', jeremias: 'jr jer',
+        lamentaciones: 'lm lam', ezequiel: 'ez eze ezeq', daniel: 'da dn dan', oseas: 'os', joel: 'jl', amos: 'am',
+        abdias: 'ab abd', jonas: 'jon', miqueas: 'mi miq', nahum: 'na nah', habacuc: 'hab', sofonias: 'so sof',
+        hageo: 'ag hag', zacarias: 'za zac', malaquias: 'ml mal', mateo: 'mt mat', marcos: 'mr mc mar mrc',
+        lucas: 'lc lu luc', juan: 'jn jua', hechos: 'hch hech hec hc', romanos: 'ro rom rm', corintios: 'co cor',
+        galatas: 'ga gal', efesios: 'ef efe', filipenses: 'fil flp filip', colosenses: 'col', tesalonicenses: 'ts tes tesa',
+        timoteo: 'ti tim tm', tito: 'tit tt', filemon: 'flm filem', hebreos: 'he heb hb', santiago: 'stg stgo sant snt',
+        pedro: 'p pe ped', judas: 'jud jd', apocalipsis: 'ap apo apoc revelacion'
+    };
+    let fichas = null;
+
+    const compacto = texto => normalizar(texto).replace(/ /g, '');
+
+    function prepararFichas() {
+        if (fichas) return;
+        preparar();
+        fichas = libros.map(libro => {
+            const completo = compacto(libro.nombre);
+            const numero = /^[1-3]/.exec(completo)?.[0] || '';
+            const base = completo.slice(numero.length);
+            const cortas = [base, ...libro.abreviaturas.map(compacto), ...(HABITUALES[base] || '').split(' ').filter(Boolean)];
+            return { libro, numero, base, completo, cortas, alias: new Set(cortas.map(corta => numero + corta)) };
+        });
+    }
+
+    // Libros que corresponden a lo escrito. Más de uno: es ambiguo.
+    function candidatos(numero, nombre) {
+        prepararFichas();
+        const exactos = fichas.filter(f => f.alias.has(numero + nombre));
+        if (exactos.length) return exactos.map(f => f.libro);
+        if (numero) return nombre.length < 2 ? [] : fichas.filter(f => f.completo.startsWith(numero + nombre)).map(f => f.libro);
+        return fichas.filter(f => f.numero && f.cortas.includes(nombre) || nombre.length >= 2 && f.base.startsWith(nombre)).map(f => f.libro);
+    }
+
+    // "1co 13:4", "juan 3.16", "stgo 1" -> { libros, resto }. El resto queda como lo entiende analizar().
+    function buscar(texto) {
+        const limpio = normalizar(String(texto).replace(/(\d)\s*\.\s*(?=\d)/g, '$1:'));
+        const partes = /^([1-3])?\s*([a-z][a-z ]*?)\s*(\d.*)?$/.exec(limpio);
+        if (!partes) return null;
+        const encontrados = candidatos(partes[1] || '', partes[2].replace(/ /g, ''));
+        return encontrados.length ? { libros: encontrados, resto: partes[3] || '' } : null;
+    }
+
     const todos = () => { preparar(); return libros; };
     const libro = id => todos().find(item => item.id === id) || null;
-    const libroPorNombre = texto => { preparar(); return porNombre.get(normalizar(String(texto))) || null; };
 
-    return { version, analizar, capituloVecino, cargar, libros: todos, libro, libroPorNombre };
+    return { version, analizar, buscar, capituloVecino, cargar, libros: todos, libro };
 })();

@@ -1149,8 +1149,26 @@ async function abrirLibro(plan, dia) {
     mostrarNotas(detalleAbierto);
     lectorMovido = false;
     irAlInicioDeLectura();
+    volverAlParrafo();
     // Las fuentes pueden terminar de cargar después y correr el texto.
     if (document.fonts) document.fonts.ready.then(() => { if (vigente() && !lectorMovido) irAlInicioDeLectura(); });
+}
+
+// Párrafo que se estaba leyendo al salir hacia la Biblia: se recupera al volver con "Atrás".
+let parrafoPendiente = null;
+
+function recordarParrafo() {
+    const ancla = lectorAbierto() && !modoLibre ? anclaDeLectura() : null;
+    parrafoPendiente = ancla && { hash: location.hash, indice: [...vistaActual.raiz.children].indexOf(ancla.nodo), arriba: ancla.arriba };
+}
+
+function volverAlParrafo() {
+    const nodo = parrafoPendiente && parrafoPendiente.hash === location.hash && vistaActual.raiz.children[parrafoPendiente.indice];
+    if (!nodo) return;
+    contenidoLector.scrollTop += nodo.getBoundingClientRect().top - parrafoPendiente.arriba;
+    parrafoPendiente = null;
+    lectorMovido = true;
+    actualizarCapitulo();
 }
 
 function desplazarLibro(nodo) {

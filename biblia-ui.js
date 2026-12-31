@@ -171,6 +171,7 @@
         const destino = BibliaLector.ruta(Biblia.libro(seccion.dataset.libro), Number(seccion.dataset.capitulo), versiculos);
         const desde = location.hash;
         const altura = window.scrollY;
+        recordarParrafo();
         history.replaceState({ interno: true, origen: desde }, '', `${location.pathname}${location.search}${destino}`);
         origen = null;
         dialogo.close();

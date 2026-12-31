@@ -1070,3 +1070,8 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .lector-biblia .herramientas-lector select { flex: 0 1 12rem; min-width: 0; max-width: 100%; }
 .lector-biblia .herramientas-lector #bibliaCapitulo { flex-basis: 5rem; }
 .lector-biblia.lectura-libre .lector__cuando { display: block; }
+
+.biblia-volver { flex: none; min-height: var(--touch); padding: var(--space-2xs) var(--space-md); border: 0; border-bottom: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); color: var(--color-accent); font-family: var(--font-display); font-size: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.biblia-volver[hidden] { display: none; }
+.biblia-buscar__opciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
+.biblia-buscar__opciones p { width: 100%; margin-top: var(--space-xs); font-family: var(--font-display); font-weight: 600; }
