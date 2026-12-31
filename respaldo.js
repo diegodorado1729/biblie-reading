@@ -35,6 +35,10 @@ const Respaldo = (function () {
         return Array.isArray(valor) && valor.every(elemento => typeof elemento === 'string');
     };
     const esListaDeFilas = texto => esListaDeTextos(texto) && leer(texto).every(id => new RegExp(`^(escuela|biblia|(plan|libro):${PLAN})$`).test(id));
+    const esColor = texto => {
+        const valor = leer(texto);
+        return esObjeto(valor) && valor.v === 1 && /^#[0-9a-f]{6}$/i.test(valor.fondo) && valor.letra === null;
+    };
     const esInstante = texto => /^\d{4}-\d{2}-\d{2}T/.test(texto) && Number.isFinite(Date.parse(texto));
     const unoDe = opciones => texto => opciones.includes(texto);
 
@@ -57,7 +61,8 @@ const Respaldo = (function () {
         { patron: /^tamanoLetraPreferido$/, tipo: 'preferencia', valido: unoDe(['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme']) },
         { patron: /^escalaTextoLector$/, tipo: 'preferencia', valido: texto => /^\d{1,3}$/.test(texto) },
         { patron: /^temaOscuroLector$/, tipo: 'preferencia', valido: unoDe(['true', 'false']) },
-        { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro']) },
+        { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro', 'personalizado']) },
+        { patron: /^temaColor$/, tipo: 'preferencia', valido: esColor },
         { patron: /^animacionesApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'reducidas']) },
         { patron: /^ocultosInicio$/, tipo: 'preferencia', valido: esListaDeFilas }
     ];

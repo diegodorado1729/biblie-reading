@@ -1075,3 +1075,36 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .biblia-volver[hidden] { display: none; }
 .biblia-buscar__opciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
 .biblia-buscar__opciones p { width: 100%; margin-top: var(--space-xs); font-family: var(--font-display); font-weight: 600; }
+
+/* ===== Color de fondo ===== */
+.menu-color { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); min-width: 0; }
+.menu-color[hidden] { display: none; }
+.menu-color__linea { display: flex; gap: var(--space-xs); }
+.menu-color__linea input { min-height: var(--touch); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 0; background: var(--color-paper); color: var(--color-ink); }
+.menu-color__linea input[type="color"] { flex: none; width: 4rem; padding: var(--space-3xs); cursor: pointer; }
+.menu-color__linea input[type="text"] { flex: 1; min-width: 0; padding: 0 var(--space-xs); }
+.menu-color__sugeridos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2xs); }
+.menu-color__muestra { min-height: var(--touch); padding: 0; border: var(--rule-hair) solid var(--color-ink); border-radius: 0; cursor: pointer; }
+
+html.tema-personalizado .aviso-seccion { background-image: none !important; }
+html.tema-personalizado .resaltado-lector,
+html.tema-personalizado .biblia__resaltado,
+html.tema-personalizado .contenido-lector .biblia__resaltado { background: var(--color-lectura); }
+html.tema-personalizado ::selection { background: var(--color-ink); color: var(--color-paper); }
+html.tema-personalizado input[type="checkbox"]:not(:checked),
+html.tema-personalizado input[type="radio"]:not(:checked) { appearance: none; border: 2px solid var(--color-muted); background: var(--color-paper); width: 1.25rem; height: 1.25rem; }
+html.tema-personalizado input[type="radio"]:not(:checked) { border-radius: 50%; }
+html.tema-personalizado .casilla input:not(:checked),
+html.tema-personalizado .lectura-casilla input:not(:checked) { width: 1.5rem; height: 1.5rem; }
+html.acento-tinta a, html.acento-tinta .ref-texto, html.acento-tinta .boton-referencia { text-decoration: underline; }
+
+@media print {
+    :root, :root[data-theme="dark"] {
+        color-scheme: light !important;
+        --color-paper: #fff !important; --color-paper-2: #fff !important; --color-paper-3: #fff !important; --color-lectura: #fff !important;
+        --color-ink: #000 !important; --color-ink-2: #111 !important; --color-muted: #444 !important;
+        --color-rule: #bbb !important; --color-rule-2: #666 !important;
+        --color-accent: #1d3a66 !important; --color-accent-ink: #fff !important; --color-focus: #1d3a66 !important; --color-error: #8c1d18 !important;
+    }
+    .aviso-seccion { background-image: none !important; }
+}

@@ -373,7 +373,7 @@ Investigación del punto 8 (31/12/2026, ninguna integrada). Todas figuran en eBi
 | La Biblia en Español Sencillo | "Public Domain" | https://ebible.org/spabes/copyright.htm |
 | Santa Biblia libre para el mundo | "public domain"; borrador en revisión | https://ebible.org/details.php?id=spablm |
 
-## Fase 17 — Color de fondo
+## Fase 17 — Color de fondo ✅ Hecha (31/12/2026)
 
 1. En Ajustes, el tema suma "Personalizado", con `input type="color"`, campo hexadecimal, seis sugerencias y "Volver al original".
 2. A partir del fondo, calcular toda la paleta: tinta, secundarios, bordes, superficies, acento, error, foco y resaltado. La tinta es blanca o negra según cuál tenga más contraste. Texto y enlaces, al menos 4.5:1; bordes de controles y foco, al menos 3:1. Si un tono secundario no llega, usar la tinta. Si el acento se confunde con el fondo, corregir su luminosidad y, si no alcanza, usar la tinta con subrayado.

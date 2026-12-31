@@ -10,6 +10,8 @@
     <script src="escuela-formato.js"></script>
     <script src="almacen.js"></script>
     <script src="respaldo.js"></script>
+    <meta name="theme-color" content="#f7f5f0">
+    <script src="paleta.js"></script>
     <script src="tema.js"></script>
     <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
@@ -43,7 +45,17 @@
                             <option value="sistema" selected>Sistema</option>
                             <option value="claro">Claro</option>
                             <option value="oscuro">Oscuro</option>
+                            <option value="personalizado">Personalizado</option>
                         </select>
+                    </div>
+                    <div id="campoColor" class="menu-campo menu-color" hidden>
+                        <p class="menu-subtitulo">Color de fondo</p>
+                        <div class="menu-color__linea">
+                            <input id="colorFondo" type="color" aria-label="Elegí el color de fondo">
+                            <input id="colorHex" type="text" size="7" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Escribí el color en hexadecimal">
+                        </div>
+                        <div id="coloresSugeridos" class="menu-color__sugeridos"></div>
+                        <button id="btnColorOriginal" class="boton" type="button">Volver al original</button>
                     </div>
                     <div class="menu-campo">
                         <label for="selectorAnimaciones">Animaciones</label>

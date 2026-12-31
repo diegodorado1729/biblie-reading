@@ -1576,6 +1576,7 @@ function cargarConfiguracionInicial() {
     selectorTamano.value = Apariencia.tamanoGuardado();
     selectorTema.value = Apariencia.temaGuardado();
     selectorAnimaciones.value = Apariencia.animacionesGuardadas();
+    mostrarColor();
 }
 
 selectorTamano.addEventListener('change', evento => {
@@ -1590,6 +1591,68 @@ selectorTema.addEventListener('change', evento => {
     if (!Almacen.guardarPreferencia(Apariencia.CLAVE_TEMA, evento.target.value)) {
         avisarFalloDeGuardado('el tema');
     }
+    mostrarColor();
+});
+
+/* ---------- color de fondo ---------- */
+
+const campoColor = document.getElementById('campoColor');
+const colorFondo = document.getElementById('colorFondo');
+const colorHex = document.getElementById('colorHex');
+
+function mostrarColor() {
+    campoColor.hidden = selectorTema.value !== 'personalizado';
+    colorFondo.value = Apariencia.colorGuardado();
+    colorHex.value = colorFondo.value;
+}
+
+function guardarColor(fondo) {
+    Apariencia.aplicarTema('personalizado', fondo);
+    if (!Almacen.guardarPreferencia(Apariencia.CLAVE_COLOR, Apariencia.textoDeColor(fondo))) {
+        avisarFalloDeGuardado('el color');
+    }
+    colorFondo.value = fondo;
+    colorHex.value = fondo;
+}
+
+// Mientras se elige solo hay vista previa; se guarda al confirmar.
+colorFondo.addEventListener('input', () => {
+    Apariencia.aplicarTema('personalizado', colorFondo.value);
+    colorHex.value = colorFondo.value;
+});
+colorFondo.addEventListener('change', () => guardarColor(colorFondo.value));
+colorHex.addEventListener('input', () => {
+    if (colorHex.value.replace('#', '').length !== 6) return;
+    const fondo = Paleta.normalizar(colorHex.value);
+    if (!fondo) return;
+    Apariencia.aplicarTema('personalizado', fondo);
+    colorFondo.value = fondo;
+});
+colorHex.addEventListener('change', () => {
+    const fondo = Paleta.normalizar(colorHex.value);
+    if (fondo) {
+        guardarColor(fondo);
+    } else {
+        Apariencia.reaplicar();
+        mostrarColor();
+    }
+});
+
+Paleta.SUGERENCIAS.forEach(([nombre, fondo]) => {
+    const muestra = document.createElement('button');
+    muestra.type = 'button';
+    muestra.className = 'menu-color__muestra';
+    muestra.style.backgroundColor = fondo;
+    muestra.setAttribute('aria-label', `Usá el fondo ${nombre}`);
+    muestra.title = nombre;
+    muestra.addEventListener('click', () => guardarColor(fondo));
+    document.getElementById('coloresSugeridos').append(muestra);
+});
+
+document.getElementById('btnColorOriginal').addEventListener('click', () => {
+    selectorTema.value = 'sistema';
+    selectorTema.dispatchEvent(new Event('change'));
+    selectorTema.focus();
 });
 
 selectorAnimaciones.addEventListener('change', evento => {
@@ -1630,7 +1693,7 @@ document.addEventListener('focusin', evento => {
 
 window.addEventListener('storage', evento => {
     const clave = evento.key;
-    if (clave === null || [Apariencia.CLAVE_TEMA, Apariencia.CLAVE_TAMANO, Apariencia.CLAVE_TEMA_LECTOR].includes(clave)) {
+    if (clave === null || [Apariencia.CLAVE_TEMA, Apariencia.CLAVE_COLOR, Apariencia.CLAVE_TAMANO, Apariencia.CLAVE_TEMA_LECTOR].includes(clave)) {
         Apariencia.reaplicar();
         cargarConfiguracionInicial();
     }
