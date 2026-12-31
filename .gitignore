@@ -6,3 +6,5 @@ _fuentes/
 # Texto de la Escuela Sabática: se publica solo el .js de cada trimestre, con autorización.
 escuela/textos/*
 !escuela/textos/[0-9][0-9][0-9][0-9]-[1-4].js
+# Material para maestros: no se publica ni se commitea hasta tener autorización.
+escuela/maestros/

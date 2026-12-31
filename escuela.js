@@ -8,6 +8,9 @@ const Escuela = (function () {
     const INICIALES = { sab: 'S', dom: 'D', lun: 'L', mar: 'M', mie: 'M', jue: 'J', vie: 'V' };
     const NOMBRES = { sab: 'Sábado', dom: 'Domingo', lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes' };
 
+    const CLAVE_MAESTROS = 'materialMaestros';
+    const SIN_MAESTROS = 'Todavía no está el material de esta lección.';
+
     // clave de lección -> { base: elementos ya leídos, pendientes: cambios sin guardar }
     const memoria = new Map();
     const cargas = new Map();
@@ -18,6 +21,11 @@ const Escuela = (function () {
     const contenedor = () => document.getElementById('escuelaContenido');
     const indiceDe = trimestre => (window.ESCUELA || {})[trimestre] || null;
     const trimestres = () => Object.keys(window.ESCUELA || {}).sort();
+    // Material para maestros: apagado salvo que se active en Ajustes. Apagarlo no borra nada.
+    const conMaestros = () => Almacen.leerPreferencia(CLAVE_MAESTROS) === 'si';
+    const seccionDe = dia => (dia === 'maestros' ? 'mae' : dia);
+    const nombreDe = seccion => (seccion === 'mae' ? 'maestros' : NOMBRES[seccion].toLowerCase());
+    const esDeMaestros = id => id.includes('-mae-');
 
     function nodo(etiqueta, clase = '', texto = '') {
         const nuevo = document.createElement(etiqueta);
@@ -76,7 +84,15 @@ const Escuela = (function () {
         if (!indice) return { tipo: 'invalida' };
         if (numero === undefined) return { tipo: 'escuela', trimestre };
         const leccion = indice.lecciones.find(l => String(l.n) === numero);
-        if (leccion && !resto.length && (dia === 'notas' || leccion.dias.some(d => d.id === dia))) return { tipo: 'leccion', trimestre, n: leccion.n, dia };
+        if (leccion && !resto.length) {
+            const ruta = { tipo: 'leccion', trimestre, n: leccion.n, dia };
+            if (dia === 'notas' || leccion.dias.some(d => d.id === dia) || dia === 'maestros' && conMaestros()) return ruta;
+            // Apagado el ajuste, la dirección de maestros lleva al viernes.
+            if (dia === 'maestros') {
+                reemplazar(hashDia(trimestre, leccion.n, 'vie'));
+                return { ...ruta, dia: 'vie' };
+            }
+        }
         reemplazar(hashLista(trimestre));
         return { tipo: 'escuela', trimestre };
     }
@@ -89,28 +105,29 @@ const Escuela = (function () {
     const textoDe = trimestre => delSitio(trimestre) || Material.leccion(trimestre);
     const textoResuelto = trimestre => Boolean(delSitio(trimestre)) || cargas.get(trimestre) === 'falta';
 
-    function cargarTexto(trimestre, alTerminar) {
-        if (textoResuelto(trimestre)) {
+    // Agrega una sola vez el <script> con el texto; "presente" dice si ya está.
+    function cargarGuion(clave, ruta, presente, alTerminar) {
+        if (presente() || cargas.get(clave) === 'falta') {
             alTerminar();
             return;
         }
-        const enCurso = cargas.get(trimestre);
+        const enCurso = cargas.get(clave);
         if (Array.isArray(enCurso)) {
             enCurso.push(alTerminar);
             return;
         }
         const espera = [alTerminar];
-        cargas.set(trimestre, espera);
+        cargas.set(clave, espera);
         const guion = nodo('script');
-        guion.src = `escuela/textos/${trimestre}.js`;
+        guion.src = ruta;
         let terminado = false;
         // Con mala conexión el pedido puede no responder nunca: pasado el plazo se sigue sin texto.
         const fin = () => {
             if (terminado) return;
             terminado = true;
             clearTimeout(plazo);
-            cargas.set(trimestre, delSitio(trimestre) ? 'listo' : 'falta');
-            if (!delSitio(trimestre)) guion.remove();
+            cargas.set(clave, presente() ? 'listo' : 'falta');
+            if (!presente()) guion.remove();
             espera.forEach(funcion => funcion());
         };
         const plazo = setTimeout(fin, ESPERA_DEL_TEXTO);
@@ -119,14 +136,43 @@ const Escuela = (function () {
         document.head.append(guion);
     }
 
+    const cargarTexto = (trimestre, alTerminar) => cargarGuion(trimestre, `escuela/textos/${trimestre}.js`,
+        () => delSitio(trimestre), alTerminar);
+
+    /* ---------- material para maestros, un archivo por lección ---------- */
+
+    const claveMaestros = (trimestre, n) => `maestros:${trimestre}:${n}`;
+    const maestrosDelSitio = (trimestre, n) => (window.ESCUELA_MAESTROS || {})[`${trimestre}:${n}`] || null;
+    const maestrosDe = (trimestre, n) => maestrosDelSitio(trimestre, n) || Material.maestros(trimestre, n);
+    const maestrosResuelto = (trimestre, n) => Boolean(maestrosDelSitio(trimestre, n)) || cargas.get(claveMaestros(trimestre, n)) === 'falta';
+    const usaMaestros = actual => actual.dia === 'maestros' || actual.dia === 'notas' && conMaestros();
+
+    // Lo que necesita la vista antes de dibujarse.
+    const vistaResuelta = actual => !actual.n || (actual.dia === 'maestros' || textoResuelto(actual.trimestre))
+        && (!usaMaestros(actual) || maestrosResuelto(actual.trimestre, actual.n));
+
+    function conMateriales(actual, alTerminar) {
+        const maestros = () => {
+            if (!usaMaestros(actual)) {
+                alTerminar();
+                return;
+            }
+            const { trimestre, n } = actual;
+            cargarGuion(claveMaestros(trimestre, n), `escuela/maestros/${trimestre}-${String(n).padStart(2, '0')}.js`,
+                () => maestrosDelSitio(trimestre, n), alTerminar);
+        };
+        if (actual.dia === 'maestros') maestros();
+        else cargarTexto(actual.trimestre, maestros);
+    }
+
     function reintentar() {
         guardar();
         const actual = vista;
         cargas.delete(actual.trimestre);
         contenedor().replaceChildren(nodo('p', 'esc-aviso', 'Cargando la lección…'));
-        cargarTexto(actual.trimestre, () => {
+        conMateriales(actual, () => {
             if (vista !== actual) return;
-            dibujarDia();
+            dibujarVista();
             document.getElementById('tituloEscuela').focus({ preventScroll: true });
         });
     }
@@ -457,7 +503,8 @@ const Escuela = (function () {
     /* ---------- pantalla de un día ---------- */
 
     function vecino(indice, n, dia, paso) {
-        const planos = indice.lecciones.flatMap(l => l.dias.map(d => ({ n: l.n, dia: d.id })));
+        const extra = conMaestros() || dia === 'maestros' ? ['maestros'] : [];
+        const planos = indice.lecciones.flatMap(l => [...l.dias.map(d => d.id), ...extra].map(id => ({ n: l.n, dia: id })));
         return planos[planos.findIndex(d => d.n === n && d.dia === dia) + paso] || null;
     }
 
@@ -487,6 +534,14 @@ const Escuela = (function () {
             if (dia.id === vista.dia) b.setAttribute('aria-current', 'page');
             nav.append(b);
         });
+        if (conMaestros()) {
+            const b = boton('esc-dia esc-dia--maestros', 'Maestros', () => irADia(leccion.n, 'maestros'));
+            b.dataset.foco = 'dia:maestros';
+            b.setAttribute('aria-label', 'Maestros: material de la lección');
+            if (vista.dia === 'maestros') b.setAttribute('aria-current', 'page');
+            nav.classList.add('esc-dias--maestros');
+            nav.append(b);
+        }
         return nav;
     }
 
@@ -495,7 +550,7 @@ const Escuela = (function () {
         if (!vista || !vista.n || vista.dia === 'notas') return;
         const hoy = hoyISO();
         const leccion = indiceDe(vista.trimestre).lecciones[vista.n - 1];
-        contenedor().querySelectorAll('.esc-dia').forEach(b => {
+        contenedor().querySelectorAll('.esc-dia[data-dia]').forEach(b => {
             const dia = leccion.dias.find(d => d.id === b.dataset.dia);
             const hecho = Boolean((elemento(`estudiado:${dia.id}`) || {}).hecho);
             const esHoy = dia.fecha === hoy;
@@ -572,8 +627,9 @@ const Escuela = (function () {
 
     function notaDelDia() {
         const margen = nodo('aside', 'esc-margen');
-        const id = `dia:${vista.dia}`;
-        const area = areaDe(id, 4, 'Nota del día');
+        const id = `dia:${seccionDe(vista.dia)}`;
+        const rotulo = vista.dia === 'maestros' ? 'Nota de maestros' : 'Nota del día';
+        const area = areaDe(id, 4, rotulo);
         const aviso = nodo('div', 'esc-deshacer mensaje-lugar');
         aviso.setAttribute('role', 'status');
         const escribir = texto => {
@@ -596,7 +652,7 @@ const Escuela = (function () {
             });
             aviso.querySelector('button').focus();
         });
-        margen.append(nodo('h2', 'etiqueta', 'Nota del día'), area, borrar, aviso);
+        margen.append(nodo('h2', 'etiqueta', rotulo), area, borrar, aviso);
         return margen;
     }
 
@@ -604,27 +660,35 @@ const Escuela = (function () {
         const caja = document.getElementById('escuelaSinUbicar');
         if (!caja) return;
         const leccion = indiceDe(vista.trimestre).lecciones[vista.n - 1];
-        const conocidas = new Set(leccion.dias.flatMap(d => d.campos.map(EscuelaFormato.claveRespuesta)));
+        // Cada vista avisa solo de lo suyo: los días de lo de los días, maestros de lo de maestros.
+        const enMaestros = vista.dia === 'maestros';
+        const material = enMaestros ? maestrosDe(vista.trimestre, vista.n) : null;
+        caja.replaceChildren();
+        caja.hidden = true;
+        if (enMaestros && !material) return;
+        const campos = enMaestros ? material.bloques.filter(b => b.t === 'campo') : leccion.dias.flatMap(d => d.campos);
+        const conocidas = new Set(campos.map(EscuelaFormato.claveRespuesta));
         const guardada = leccionGuardada(claveActual());
         const sueltas = Object.entries({ ...guardada.base.elementos, ...guardada.pendientes })
-            .filter(([id, e]) => EscuelaFormato.tipoDe(id) === 'respuesta' && e.texto && !conocidas.has(id))
+            .filter(([id, e]) => EscuelaFormato.tipoDe(id) === 'respuesta' && e.texto && !conocidas.has(id) && esDeMaestros(id) === enMaestros)
             .sort(([a], [b]) => a.localeCompare(b));
-        caja.replaceChildren();
-        const completa = textoDe(vista.trimestre)?.lecciones[vista.n - 1];
-        const perdidas = completa ? Anotaciones.sinUbicar(completa.dias.flatMap(d => d.bloques.filter(b => b.id))) : [];
+        const completa = enMaestros ? null : textoDe(vista.trimestre)?.lecciones[vista.n - 1];
+        const bloques = enMaestros ? material.bloques : completa?.dias.flatMap(d => d.bloques);
+        const perdidas = bloques ? Anotaciones.sinUbicar(bloques.filter(b => b.id && b.t !== 'campo'))
+            .filter(p => esDeMaestros(p.bloque) === enMaestros) : [];
         caja.hidden = !sueltas.length && !perdidas.length;
         if (caja.hidden) return;
         if (perdidas.length) {
             caja.append(nodo('h2', '', 'Notas y subrayados sin ubicar'),
                 nodo('p', 'esc-aviso', 'El párrafo cambió al actualizar la lección. Siguen guardados.'));
             perdidas.forEach(({ id, tipo, texto, bloque }) => {
-                const dia = /-(sab|dom|lun|mar|mie|jue|vie)-/.exec(bloque)[1];
+                const dia = /-(sab|dom|lun|mar|mie|jue|vie|mae)-/.exec(bloque)[1];
                 const item = nodo('div', 'esc-suelta');
                 const borrar = boton('boton-texto', 'Borrar', () => {
                     Anotaciones.borrar(id);
                     dibujarSinUbicar();
                 });
-                item.append(nodo('p', 'etiqueta', `${tipo} de ${NOMBRES[dia].toLowerCase()}`), nodo('p', 'esc-suelta__texto', texto), borrar);
+                item.append(nodo('p', 'etiqueta', `${tipo} de ${nombreDe(dia)}`), nodo('p', 'esc-suelta__texto', texto), borrar);
                 caja.append(item);
             });
         }
@@ -634,9 +698,9 @@ const Escuela = (function () {
             nodo('p', 'esc-aviso', 'La pregunta cambió al actualizar la lección. Tus respuestas siguen guardadas.')
         );
         sueltas.forEach(([id, e]) => {
-            const dia = /-(sab|dom|lun|mar|mie|jue|vie)-/.exec(id)[1];
+            const dia = /-(sab|dom|lun|mar|mie|jue|vie|mae)-/.exec(id)[1];
             const item = nodo('div', 'esc-suelta');
-            item.append(nodo('p', 'etiqueta', `De ${NOMBRES[dia].toLowerCase()}`), nodo('p', 'esc-suelta__texto', e.texto));
+            item.append(nodo('p', 'etiqueta', `De ${nombreDe(dia)}`), nodo('p', 'esc-suelta__texto', e.texto));
             caja.append(item);
         });
     }
@@ -649,13 +713,7 @@ const Escuela = (function () {
 
         const siguiente = nodo('div', 'esc-siguiente');
         siguiente.id = 'escuelaSiguiente';
-        const barra = nodo('div', 'esc-barra');
-        barra.append(
-            botonVecino(indice, -1, 'boton boton--icono esc-flecha esc-flecha--antes', '←', 'Día anterior'),
-            navegacionDeDias(indice, leccion),
-            botonVecino(indice, 1, 'boton boton--icono esc-flecha esc-flecha--despues', '→', 'Día siguiente'),
-            controlDeTamano()
-        );
+        const barra = barraDeDias(indice, leccion);
 
         const lectura = nodo('article', 'esc-lectura');
         const encabezado = nodo('header', 'esc-encabezado');
@@ -668,23 +726,51 @@ const Escuela = (function () {
         encabezado.append(titulo);
         if (vista.dia === 'sab') encabezado.append(nodo('p', 'esc-para', `Para el sábado ${diaYMes(leccion.sabado)}`));
 
-        const sueltas = nodo('section', 'esc-sueltas');
-        sueltas.id = 'escuelaSinUbicar';
+        const sueltas = seccionSinUbicar();
         const pie = nodo('div', 'esc-pie');
-        const pasos = nodo('div', 'esc-pasos');
-        pasos.append(
-            botonVecino(indice, -1, 'boton', '← Anterior', 'Día anterior'),
-            botonVecino(indice, 1, 'boton', 'Siguiente →', 'Día siguiente')
-        );
-        pie.append(casillaDeEstudiado(), pasos);
+        pie.append(casillaDeEstudiado(), pasosDelPie(indice));
         lectura.append(encabezado, ...(completo ? cuerpoConTexto(completo) : cuerpoSinTexto(dia)), sueltas, pie);
         if (completo) lectura.append(nodo('p', 'esc-credito', CREDITO));
 
         const columnas = nodo('div', 'esc-columnas');
         columnas.append(lectura, notaDelDia());
-        const aMisNotas = boton('boton-texto esc-a-notas', 'Mis notas de la semana', () => irADia(leccion.n, 'notas'));
-        aMisNotas.dataset.foco = 'misnotas';
-        contenedor().replaceChildren(siguiente, barra, aMisNotas, columnas);
+        contenedor().replaceChildren(siguiente, barra, enlaceAMisNotas(leccion), columnas);
+        terminarDibujo();
+    }
+
+    function barraDeDias(indice, leccion) {
+        const barra = nodo('div', 'esc-barra');
+        barra.append(
+            botonVecino(indice, -1, 'boton boton--icono esc-flecha esc-flecha--antes', '←', 'Día anterior'),
+            navegacionDeDias(indice, leccion),
+            botonVecino(indice, 1, 'boton boton--icono esc-flecha esc-flecha--despues', '→', 'Día siguiente'),
+            controlDeTamano()
+        );
+        return barra;
+    }
+
+    function seccionSinUbicar() {
+        const sueltas = nodo('section', 'esc-sueltas');
+        sueltas.id = 'escuelaSinUbicar';
+        return sueltas;
+    }
+
+    function pasosDelPie(indice) {
+        const pasos = nodo('div', 'esc-pasos');
+        pasos.append(
+            botonVecino(indice, -1, 'boton', '← Anterior', 'Día anterior'),
+            botonVecino(indice, 1, 'boton', 'Siguiente →', 'Día siguiente')
+        );
+        return pasos;
+    }
+
+    function enlaceAMisNotas(leccion) {
+        const enlace = boton('boton-texto esc-a-notas', 'Mis notas de la semana', () => irADia(leccion.n, 'notas'));
+        enlace.dataset.foco = 'misnotas';
+        return enlace;
+    }
+
+    function terminarDibujo() {
         Anotaciones.dibujar();
         marcarDias();
         ofrecerSiguiente();
@@ -695,6 +781,73 @@ const Escuela = (function () {
             Anotaciones.acomodar();
         });
     }
+
+    /* ---------- pantalla de maestros ---------- */
+
+    function cuerpoDeMaestros(bloques) {
+        let numero = 0;
+        return bloques.map(bloque => {
+            if (bloque.t === 'campo') return cajaDeCampo(bloque, `Respuesta ${++numero}`);
+            if (bloque.t === 'parte' || bloque.t === 'subtitulo') {
+                return pintar(nodo(bloque.t === 'parte' ? 'h2' : 'h3', `esc-mae-${bloque.t}`), bloque.x);
+            }
+            let nuevo;
+            if (bloque.t === 'estudio') {
+                nuevo = nodo('div', 'esc-caja esc-estudio');
+                nuevo.append(nodo('p', 'etiqueta', bloque.rotulo), parrafo('', bloque.x));
+            } else if (bloque.rotulo) {
+                // El rótulo queda fuera de la zona subrayable: el texto canónico es solo "x".
+                nuevo = nodo('p', bloque.t === 'pregunta' ? 'esc-pregunta' : '');
+                nuevo.append(nodo('strong', '', bloque.rotulo), ' ', pintar(nodo('span'), bloque.x));
+            } else {
+                nuevo = parrafo('', bloque.x);
+            }
+            nuevo.dataset.bloque = bloque.id;
+            return Anotaciones.envolver(nuevo, bloque);
+        });
+    }
+
+    function dibujarMaestros() {
+        const indice = indiceDe(vista.trimestre);
+        const leccion = indice.lecciones[vista.n - 1];
+        const material = maestrosDe(vista.trimestre, vista.n);
+
+        const lectura = nodo('article', 'esc-lectura');
+        const encabezado = nodo('header', 'esc-encabezado');
+        const titulo = nodo('h1', 'esc-titulo', leccion.titulo);
+        titulo.id = 'tituloEscuela';
+        titulo.tabIndex = -1;
+        encabezado.append(nodo('p', 'esc-fecha', `Lección ${leccion.n} | Material para maestros`), titulo);
+
+        let cuerpo;
+        if (material) {
+            cuerpo = cuerpoDeMaestros(material.bloques);
+        } else {
+            const cargar = boton('boton', 'Cargar mi archivo', () => {});
+            cargar.dataset.cargarMaterial = '';
+            const acciones = nodo('div', 'esc-pasos');
+            acciones.append(cargar);
+            cuerpo = [nodo('p', 'esc-aviso', SIN_MAESTROS), acciones];
+        }
+
+        const pie = nodo('div', 'esc-pie');
+        pie.append(pasosDelPie(indice));
+        lectura.append(encabezado, ...cuerpo, seccionSinUbicar(), pie);
+
+        const columnas = nodo('div', 'esc-columnas');
+        columnas.append(lectura);
+        // Sin el material, la nota de maestros solo aparece si ya había algo escrito.
+        if (material || elemento('dia:mae')?.texto) columnas.append(notaDelDia());
+        contenedor().replaceChildren(barraDeDias(indice, leccion), enlaceAMisNotas(leccion), columnas);
+        terminarDibujo();
+    }
+
+    const dibujarVista = () => {
+        if (vista.dia === 'notas') dibujarMisNotas();
+        else if (vista.dia === 'maestros') dibujarMaestros();
+        else if (vista.n) dibujarDia();
+        else dibujarLista();
+    };
 
     /* ---------- mis notas de la semana ---------- */
 
@@ -708,7 +861,8 @@ const Escuela = (function () {
         const { trimestre, n } = vista;
         contenedor().replaceChildren(MisNotas.dibujar({
             titulo: `Lección ${n}: ${leccion.titulo}`,
-            grupos: MisNotas.reunir(leccion, completa, elementos, fechaDeDia),
+            grupos: MisNotas.reunir(leccion, completa, elementos, fechaDeDia,
+                conMaestros() ? { material: maestrosDe(trimestre, n) } : null),
             hashDe: dia => hashDia(trimestre, n, dia),
             alIr: (dia, destino) => {
                 destinoPendiente = destino;
@@ -813,9 +967,7 @@ const Escuela = (function () {
 
         const terminar = () => {
             if (vista !== mismaVista) return;
-            if (vista.dia === 'notas') dibujarMisNotas();
-            else if (vista.n) dibujarDia();
-            else dibujarLista();
+            dibujarVista();
             const cambio = !anterior || anterior.n !== vista.n || anterior.dia !== vista.dia;
             if (anterior?.n && vista.n && cambio) window.scrollTo(0, 0);
             const destino = foco && contenedor().querySelector(`[data-foco="${CSS.escape(foco)}"]:not(:disabled)`);
@@ -824,11 +976,11 @@ const Escuela = (function () {
             else moverFoco(document.getElementById('tituloEscuela'));
         };
 
-        if (!vista.n || textoResuelto(vista.trimestre)) {
+        if (vistaResuelta(vista)) {
             terminar();
         } else {
             contenedor().replaceChildren(nodo('p', 'esc-aviso', 'Cargando la lección…'));
-            cargarTexto(vista.trimestre, terminar);
+            conMateriales(vista, terminar);
         }
     }
 
@@ -848,21 +1000,34 @@ const Escuela = (function () {
         ofrecerSiguiente();
     }
 
-    // Se cargó o quitó el texto de la lección: el día se vuelve a armar en el mismo lugar.
+    // Se cargó o quitó material: la vista se vuelve a armar en el mismo lugar.
     function actualizarTexto() {
         if (!vista || !vista.n) return;
         guardar();
         const actual = vista;
-        cargarTexto(actual.trimestre, () => {
-            if (vista !== actual) return;
-            if (actual.dia === 'notas') dibujarMisNotas();
-            else dibujarDia();
+        conMateriales(actual, () => {
+            if (vista === actual) dibujarVista();
         });
+    }
+
+    // Se prendió o apagó "Material para maestros".
+    function alCambiarMaestros() {
+        if (!vista || !vista.n) return;
+        if (vista.dia === 'maestros' && !conMaestros()) {
+            guardar();
+            reemplazar(hashDia(vista.trimestre, vista.n, 'vie'));
+            renderizarRuta();
+        } else {
+            actualizarTexto();
+        }
     }
 
     function refrescar() {
         alCambiarAlmacen(null);
-        if (vista && vista.n) aplicarTamano();
+        if (vista && vista.n) {
+            alCambiarMaestros(); // una importación puede haber prendido o apagado el ajuste
+            aplicarTamano();
+        }
     }
 
     Anotaciones.preparar({
@@ -889,5 +1054,5 @@ const Escuela = (function () {
         if (contenedor().contains(document.activeElement) && document.activeElement.matches('textarea')) dejarALaVista(document.activeElement);
     });
 
-    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar, actualizarTexto, paraHoy, marcarEstudiado };
+    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar, actualizarTexto, paraHoy, marcarEstudiado, CLAVE_MAESTROS, conMaestros, alCambiarMaestros };
 })();

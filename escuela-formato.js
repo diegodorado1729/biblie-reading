@@ -11,7 +11,7 @@
 // Con "anc" se distingue una continuación (gana la descendiente) de un conflicto (quedan los dos textos).
 //
 //   r:<campo>:<huella>   respuesta        { texto, ts }           borrada: texto ""
-//   dia:<sab…vie>        nota del día     { texto, ts }           borrada: texto ""
+//   dia:<sab…vie|mae>    nota del día     { texto, ts }           borrada: texto ""   ("mae": maestros)
 //   estudiado:<sab…vie>  día estudiado    { hecho, ts }
 //   n:<uid>              nota de párrafo  { bloque, huella, texto, ts }
 //   s:<uid>              subrayado        { bloque, huella, inicio, fin, fragmento, ts, borrado? }
@@ -27,16 +27,18 @@ const EscuelaFormato = (function () {
     const LARGO_MAXIMO = 100000;
     const MAXIMO_ANCESTROS = 20;
     const DIA = `(${DIAS.join('|')})`;
+    // Los días y el material para maestros, que lleva respuestas, notas y subrayados pero no marca de estudio.
+    const SECCION = `(${[...DIAS, 'mae'].join('|')})`;
     const TIPOS = [
-        { tipo: 'respuesta', patron: new RegExp(`^r:l\\d\\d-${DIA}-c\\d\\d:[0-9a-f]{10}$`) },
-        { tipo: 'nota-dia', patron: new RegExp(`^dia:${DIA}$`) },
+        { tipo: 'respuesta', patron: new RegExp(`^r:l\\d\\d-${SECCION}-c\\d\\d:[0-9a-f]{10}$`) },
+        { tipo: 'nota-dia', patron: new RegExp(`^dia:${SECCION}$`) },
         { tipo: 'estudiado', patron: new RegExp(`^estudiado:${DIA}$`) },
         { tipo: 'nota', patron: /^n:[a-z0-9]{6,24}$/ },
         { tipo: 'subrayado', patron: /^s:[a-z0-9]{6,24}$/ }
     ];
     const esObjeto = valor => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
     const esTexto = valor => typeof valor === 'string' && valor.length <= LARGO_MAXIMO;
-    const esAncla = e => /^l\d\d-(sab|dom|lun|mar|mie|jue|vie)-b\d\d$/.test(e.bloque) && /^[0-9a-f]{10}$/.test(e.huella);
+    const esAncla = e => /^l\d\d-(sab|dom|lun|mar|mie|jue|vie|mae)-b\d\d$/.test(e.bloque) && /^[0-9a-f]{10}$/.test(e.huella);
 
     const claveDe = (trimestre, leccion) => `escuela:${trimestre}:${leccion}`;
     const claveRespuesta = campo => `r:${campo.id}:${campo.huella}`;

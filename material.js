@@ -116,7 +116,31 @@ const Material = (function () {
         return { id: `leccion:${trimestre}`, datos: { trimestre, lecciones } };
     }
 
-    const TIPOS = { libro: validarLibro, leccion: validarLeccion };
+    // Material para maestros: una lección por archivo.
+    function validarMaestros(archivo) {
+        const { trimestre, leccion, titulo, bloques } = archivo;
+        const conocidos = window.ESCUELA || {};
+        exigir(esTexto(trimestre) && propio(conocidos, trimestre),
+            `Es material de ${esTexto(trimestre) && /^\d{4}-[1-4]$/.test(trimestre) ? trimestre : 'otro trimestre'}; esta app conoce ${Object.keys(conocidos).join(', ')}.`);
+        exigir(esEntero(leccion, 1, conocidos[trimestre].lecciones.length) && esTexto(titulo)
+            && Array.isArray(bloques) && bloques.length > 0, DANADO);
+        const prefijo = `l${String(leccion).padStart(2, '0')}-mae-`;
+        const vistos = new Set();
+        const idNuevo = (id, letra) => esTexto(id) && id.startsWith(prefijo)
+            && new RegExp(`^${letra}\\d\\d$`).test(id.slice(prefijo.length)) && !vistos.has(id) && Boolean(vistos.add(id));
+        const esBloqueDeMaestros = b => {
+            if (!esObjeto(b)) return false;
+            if (b.t === 'parte' || b.t === 'subtitulo') return soloClaves(b, 't', 'x') && esSegmentos(b.x);
+            if (!esTexto(b.huella) || !/^[0-9a-f]{10}$/.test(b.huella)) return false;
+            if (b.t === 'campo') return b.tipo === 'opcional' && b.renglones === 0 && idNuevo(b.id, 'c');
+            if (!['estudio', 'parrafo', 'pregunta'].includes(b.t) || !idNuevo(b.id, 'b') || !esSegmentos(b.x)) return false;
+            return b.t === 'parrafo' && !('rotulo' in b) || esTexto(b.rotulo);
+        };
+        exigir(bloques.every(esBloqueDeMaestros), DANADO);
+        return { id: `maestros:${trimestre}:${leccion}`, datos: { trimestre, leccion, titulo, bloques } };
+    }
+
+    const TIPOS = { libro: validarLibro, leccion: validarLeccion, maestros: validarMaestros };
 
     function validar(texto) {
         let archivo;
@@ -243,6 +267,7 @@ const Material = (function () {
         lista: () => [...registros.values()].sort((a, b) => a.id.localeCompare(b.id)),
         libro: planId => datos(`libro:${planId}`),
         leccion: trimestre => datos(`leccion:${trimestre}`),
+        maestros: (trimestre, n) => datos(`maestros:${trimestre}:${n}`),
         alCambiar: oyente => oyentes.push(oyente)
     };
 })();

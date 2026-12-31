@@ -63,6 +63,7 @@ const Respaldo = (function () {
         { patron: /^temaOscuroLector$/, tipo: 'preferencia', valido: unoDe(['true', 'false']) },
         { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro', 'personalizado']) },
         { patron: /^temaColor$/, tipo: 'preferencia', valido: esColor },
+        { patron: /^materialMaestros$/, tipo: 'preferencia', valido: unoDe(['si', 'no']) },
         { patron: /^animacionesApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'reducidas']) },
         { patron: /^ocultosInicio$/, tipo: 'preferencia', valido: esListaDeFilas }
     ];

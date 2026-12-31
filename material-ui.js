@@ -31,7 +31,8 @@
         : `${(bytes / 1024 / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`);
 
     function descripcion(registro) {
-        const [tipo, id] = registro.id.split(':');
+        const [tipo, id, leccion] = registro.id.split(':');
+        if (tipo === 'maestros') return `Material para maestros: lección ${leccion} (${id})`;
         if (tipo === 'libro') return PLANES_ENCUENTRO.find(plan => plan.id === id)?.titulo || id;
         return `Lección de Escuela Sabática ${id}`;
     }

@@ -38,10 +38,20 @@ const MisNotas = (function () {
 
     // [{ titulo, dia, items: [{ rotulo, cita, texto, destino }] }], solo los días con algo.
     // "destino" es el selector del lugar dentro del día.
-    function reunir(leccion, completa, elementos, nombreDeDia) {
+    // "maestros": null si el ajuste está apagado; si no, { material } (null si no está el archivo).
+    function reunir(leccion, completa, elementos, nombreDeDia, maestros) {
         const vivos = Object.entries(elementos);
-        return leccion.dias.map(dia => {
-            const completo = completa?.dias.find(d => d.id === dia.id);
+        const secciones = leccion.dias.map(dia => ({
+            id: dia.id, seccion: dia.id, dia, titulo: `${nombreDeDia(dia)} · ${dia.titulo}`,
+            completo: completa?.dias.find(d => d.id === dia.id), campos: dia.campos, rotuloNota: 'Nota del día'
+        }));
+        if (maestros) {
+            secciones.push({
+                id: 'maestros', seccion: 'mae', titulo: 'Maestros',
+                completo: maestros.material, campos: [], rotuloNota: 'Nota de maestros'
+            });
+        }
+        return secciones.map(({ id: destinoDeDia, seccion, titulo, completo, campos, rotuloNota }) => {
             const items = [];
             const respuesta = (campo, rotulo) => {
                 const id = EscuelaFormato.claveRespuesta(campo);
@@ -61,6 +71,7 @@ const MisNotas = (function () {
             if (completo) {
                 const preguntas = preguntasDe(completo);
                 completo.bloques.forEach(b => {
+                    if (b.t === 'parte' || b.t === 'subtitulo') return;
                     if (b.t === 'campo') {
                         const p = preguntas.find(x => x.campo === b);
                         respuesta(b, p.pregunta);
@@ -69,12 +80,19 @@ const MisNotas = (function () {
                     preguntas.filter(p => p.bloque === b.id).forEach(p => respuesta(p.campo, p.pregunta));
                     anotaciones(b);
                 });
+            } else if (seccion === 'mae') {
+                // Sin el archivo de maestros igual se muestra lo guardado.
+                vivos.sort(([a], [b]) => a.localeCompare(b)).forEach(([id, e]) => {
+                    if (id.startsWith('r:') && id.includes('-mae-') && e.texto) items.push({ rotulo: 'Respuesta', texto: e.texto, destino: '.esc-titulo' });
+                    else if (/-mae-/.test(e.bloque) && id.startsWith('n:') && e.texto) items.push({ rotulo: 'Nota', texto: e.texto, destino: '.esc-titulo' });
+                    else if (/-mae-/.test(e.bloque) && id.startsWith('s:') && !e.borrado) items.push({ rotulo: 'Subrayado', cita: e.fragmento, destino: '.esc-titulo' });
+                });
             } else {
-                dia.campos.forEach((campo, i) => respuesta(campo, `Pregunta ${i + 1}`));
+                campos.forEach((campo, i) => respuesta(campo, `Pregunta ${i + 1}`));
             }
-            const delDia = elementos[`dia:${dia.id}`]?.texto;
-            if (delDia) items.push({ rotulo: 'Nota del día', texto: delDia, destino: '.esc-margen textarea' });
-            return { dia: dia.id, titulo: `${nombreDeDia(dia)} · ${dia.titulo}`, items };
+            const delDia = elementos[`dia:${seccion}`]?.texto;
+            if (delDia) items.push({ rotulo: rotuloNota, texto: delDia, destino: '.esc-margen textarea' });
+            return { dia: destinoDeDia, titulo, items };
         }).filter(grupo => grupo.items.length);
     }
 

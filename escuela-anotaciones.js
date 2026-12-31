@@ -52,7 +52,8 @@ const Anotaciones = (function () {
             case 'memorizar': zona(elemento.lastElementChild); break;
             case 'reflexion': zona(elemento.firstElementChild); break;
             case 'diagrama': break;
-            default: zona(elemento);
+            // Con rótulo delante (material para maestros), la zona es solo el texto.
+            default: zona(bloque.rotulo ? elemento.lastElementChild : elemento);
         }
     }
 

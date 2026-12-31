@@ -322,6 +322,8 @@ Va antes de la 13B. Cambia el punto 6 de la Fase 13: las citas ya no saltan a Bi
 
 ## Fase 14 — Maestros y carga de material
 
+✅ Hecha (31/12/2026). Los archivos quedaron en `escuela/maestros/` (no en `textos/`), uno por lección, ignorados por git. La publicación está apagada en `armar-sitio.sh` (`publicar_maestros=no`): no activarla hasta que Diego confirme la autorización; al hacerlo, quitar además `escuela/maestros/` de `.gitignore` y commitear los `.js`.
+
 ✅ Punto 3 adelantado (31/12/2026, antes de la 13B): "Mi material" en `material.js`, con los libros y la lección. Falta el material para maestros; se suma como otro tipo en `TIPOS`.
 
 1. `scripts/pdf-a-maestros.py <pdf> <trimestre>`: toma el número de lección del título. Reconoce Parte I, II y III, subtítulos, texto clave, enfoque de estudio y listas de preguntas, con versículos enlazados. Salida en `escuela/textos/`, ignorada por git. Agregar una semana no modifica las otras.

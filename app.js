@@ -60,6 +60,7 @@ const btnConfig = document.getElementById('btnConfig');
 const menuConfig = document.getElementById('menuConfig');
 const selectorTamano = document.getElementById('selectorTamano');
 const selectorTema = document.getElementById('selectorTema');
+const casillaMaestros = document.getElementById('casillaMaestros');
 const lectorEspiritu = document.getElementById('lectorEspiritu');
 const cerrarLector = document.getElementById('cerrarLector');
 const tituloLector = document.getElementById('tituloLector');
@@ -1579,6 +1580,7 @@ function cargarConfiguracionInicial() {
     selectorTamano.value = Apariencia.tamanoGuardado();
     selectorTema.value = Apariencia.temaGuardado();
     selectorAnimaciones.value = Apariencia.animacionesGuardadas();
+    casillaMaestros.checked = Escuela.conMaestros();
     mostrarColor();
 }
 
@@ -1658,6 +1660,15 @@ document.getElementById('btnColorOriginal').addEventListener('click', () => {
     selectorTema.focus();
 });
 
+casillaMaestros.addEventListener('change', () => {
+    if (!Almacen.guardarPreferencia(Escuela.CLAVE_MAESTROS, casillaMaestros.checked ? 'si' : 'no')) {
+        avisarFalloDeGuardado('el ajuste de maestros');
+        casillaMaestros.checked = Escuela.conMaestros();
+        return;
+    }
+    Escuela.alCambiarMaestros();
+});
+
 selectorAnimaciones.addEventListener('change', evento => {
     Apariencia.aplicarAnimaciones(evento.target.value);
     if (!Almacen.guardarPreferencia(Apariencia.CLAVE_ANIMACIONES, evento.target.value)) {
@@ -1711,6 +1722,10 @@ window.addEventListener('storage', evento => {
         else if (pantallaActual === 'biblia' || pantallaActual === 'lectorBiblia') BibliaLector.refrescar();
     }
     if (clave === null || EscuelaFormato.CLAVE.test(clave)) Escuela.alCambiarAlmacen(clave);
+    if (clave === null || clave === Escuela.CLAVE_MAESTROS) {
+        casillaMaestros.checked = Escuela.conMaestros();
+        Escuela.alCambiarMaestros();
+    }
     if (!planActual && pantallaActual === 'libros' && (clave === null || /^lugarLibro:/.test(clave))) renderizarLibros();
     if (lectorAbierto() && !modoLibre && (clave === null || clave === Almacen.claveNotas(referenciaActualLector))) {
         actualizarNotas();
@@ -2050,7 +2065,7 @@ function alCambiarMaterial(ids) {
         if (planesConLibro().length) renderizarLibros();
         else renderizarRuta();
     } else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') {
-        if (ids.some(id => id.startsWith('leccion:'))) Escuela.actualizarTexto();
+        if (ids.some(id => id.startsWith('leccion:') || id.startsWith('maestros:'))) Escuela.actualizarTexto();
     }
 }
 
