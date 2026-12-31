@@ -283,7 +283,7 @@ const Escuela = (function () {
         a.href = urlBiblia(ref);
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.title = `${ref} en BibleGateway, Reina-Valera 1960`;
+        a.title = `Leé ${ref}`;
         return a;
     }
 

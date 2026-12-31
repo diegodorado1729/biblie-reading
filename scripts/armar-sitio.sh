@@ -14,6 +14,8 @@ cp index.html "$destino/"
 cp ./*.css "$destino/"
 cp ./*.js "$destino/"
 cp -r planes "$destino/planes"
+# Reina-Valera 1909, de dominio público.
+cp -r biblia "$destino/biblia"
 # Escuela Sabática: índice, código y, con autorización, el texto de cada trimestre (solo el .js).
 mkdir -p "$destino/escuela/textos"
 cp escuela/*.js "$destino/escuela/"

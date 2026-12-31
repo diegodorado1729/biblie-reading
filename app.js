@@ -184,7 +184,7 @@ function crearEnlaceReferencia(referencia, tipo, dia = '') {
 
     const texto = String(referencia).trim();
     if (tipo === 'biblia') {
-        return `<a class="referencia-enlace" href="${escaparHtml(urlBiblia(texto))}" target="_blank" rel="noopener noreferrer" aria-label="Abrí ${escaparHtml(texto)} en BibleGateway, Reina-Valera 1960">${escaparHtml(texto)}</a>`;
+        return `<a class="referencia-enlace" href="${escaparHtml(urlBiblia(texto))}" target="_blank" rel="noopener noreferrer" aria-label="Leé ${escaparHtml(texto)}">${escaparHtml(texto)}</a>`;
     }
 
     return `<button class="referencia-enlace boton-referencia" type="button" data-referencia="${escaparHtml(texto)}" data-dia="${escaparHtml(dia)}" aria-label="Abrí ${escaparHtml(texto)} de Elena de White para tus notas">${escaparHtml(texto)}</button>`;
@@ -1648,7 +1648,7 @@ btnConfig.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', evento => {
-    if (evento.key !== 'Escape' || lectorAbierto() || document.querySelector('dialog.dialogo[open]')) return;
+    if (evento.key !== 'Escape' || lectorAbierto() || document.querySelector('dialog[open]')) return;
     if (!menuConfig.classList.contains('activo')) return;
     cerrarMenuConfig();
     btnConfig.focus();

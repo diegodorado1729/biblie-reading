@@ -270,6 +270,27 @@
         </div>
     </dialog>
 
+    <dialog id="dialogoBiblia" class="biblia" aria-labelledby="tituloBiblia">
+        <div class="biblia__marco">
+            <header class="biblia__cabeza">
+                <div>
+                    <h2 id="tituloBiblia" tabindex="-1"></h2>
+                    <p class="biblia__version">Reina-Valera 1909 · Dominio público · eBible.org</p>
+                </div>
+                <button id="cerrarBiblia" class="boton boton--icono" type="button" aria-label="Cerrá la ventana">✕</button>
+            </header>
+            <nav id="indiceBiblia" class="biblia__indice" aria-label="Pasajes" hidden></nav>
+            <div id="textoBiblia" class="biblia__texto" tabindex="0"></div>
+            <footer class="biblia__pie">
+                <button id="bibliaAnterior" class="boton boton--icono" type="button" aria-label="Capítulo anterior">←</button>
+                <button id="bibliaMenos" class="boton boton--icono" type="button" aria-label="Reducí el tamaño del texto">A−</button>
+                <button id="bibliaMas" class="boton boton--icono" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
+                <button id="bibliaSiguiente" class="boton boton--icono" type="button" aria-label="Capítulo siguiente">→</button>
+                <a id="abrirRvr" class="boton biblia__externo" target="_blank" rel="noopener noreferrer">Abrir en RVR1960</a>
+            </footer>
+        </div>
+    </dialog>
+
     <div id="avisoAlmacen" class="aviso-almacen" role="alert" hidden></div>
 
     <div id="celebracion" class="celebracion" role="status" aria-live="polite"></div>
@@ -280,12 +301,15 @@
     <script src="planes/profetas-reyes.js"></script>
     <script src="lector.js"></script>
     <script src="material.js"></script>
+    <script src="biblia/rv1909/indice.js"></script>
+    <script src="biblia.js"></script>
     <script src="escuela/2027-1.js"></script>
     <script src="escuela/diagrama.js"></script>
     <script src="escuela.js"></script>
     <script src="app.js"></script>
     <script src="respaldo-ui.js"></script>
     <script src="material-ui.js"></script>
+    <script src="biblia-ui.js"></script>
 </body>
 
 </html>

@@ -970,3 +970,43 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .material__linea { display: block; overflow-wrap: anywhere; }
 
 .esc-lectura .esc-credito { color: var(--color-muted); font-family: var(--font-display); font-size: 0.75em; }
+
+/* ===== Ventana de versículos ===== */
+.biblia { width: min(42rem, calc(100% - 2rem)); height: min(46rem, calc(100% - 2rem)); max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden; border: var(--rule-hair) solid var(--color-ink); border-radius: 0; background: var(--color-paper); color: var(--color-ink); }
+.biblia:not([open]) { display: none; }
+.biblia::backdrop { background: rgb(0 0 0 / 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .biblia::backdrop { background: rgb(0 0 0 / 0.75); }
+}
+.biblia__marco { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.biblia__cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-bottom: var(--rule-hair) solid var(--color-ink); }
+.biblia__cabeza > div { min-width: 0; }
+.biblia__cabeza h2 { max-height: 3.3em; margin: 0; overflow: auto; font-size: clamp(1.15rem, 1rem + 0.8vw, 1.6rem); line-height: 1.1; overflow-wrap: anywhere; }
+.biblia__cabeza h2:focus { outline: none; }
+.biblia__cabeza .boton { flex: none; }
+.biblia__version { margin: var(--space-3xs) 0 0; color: var(--color-muted); font-family: var(--font-display); font-size: 0.75rem; font-weight: 600; }
+.biblia__indice { display: flex; flex: none; flex-wrap: wrap; gap: 0 var(--space-md); max-height: 6.5rem; overflow: auto; padding: 0 var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule-2); }
+.biblia__indice[hidden] { display: none; }
+.biblia__texto { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-sm) var(--space-md) var(--space-lg); overflow-wrap: break-word; }
+.biblia__texto h3 { margin: 0.8em 0 0.4em; font-size: 1.2em; }
+.biblia__texto p { margin: 0 0 0.35em; padding: 0 var(--space-2xs); border-left: 3px solid transparent; }
+.biblia__texto sup { color: var(--color-muted); font-family: var(--font-display); font-weight: 700; }
+.biblia__texto p.biblia__resaltado { border-left-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 16%, transparent); }
+.biblia__aviso { font-family: var(--font-display); font-weight: 600; }
+.biblia__pie { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); padding: var(--space-xs); border-top: var(--rule-hair) solid var(--color-ink); }
+.biblia__pie .boton--icono { min-width: var(--touch); padding-inline: var(--space-2xs); }
+.biblia__externo { text-decoration: none; }
+/* En el teléfono ocupa casi todo el alto y sube desde abajo. */
+@media (max-width: 640px) {
+    .biblia { width: 100%; height: 94%; height: 94dvh; margin: auto 0 0; border-width: var(--rule-hair) 0 0; }
+    .biblia__cabeza, .biblia__texto { padding-inline: var(--space-sm); }
+}
+/* Con muy poco alto (teléfono apaisado o letra enorme) el índice cede lugar al texto. */
+@media (max-height: 500px) {
+    .biblia__indice { max-height: 3.5rem; }
+}
+.biblia[open] { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+@starting-style { .biblia[open] { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 640px) {
+    @starting-style { .biblia[open] { opacity: 1; transform: translateY(100%); } }
+}

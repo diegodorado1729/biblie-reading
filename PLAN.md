@@ -311,6 +311,15 @@ Notas
 13. Sin texto completo: mostrar títulos, fechas, versículos y campos numerados ("Pregunta 1"), con el aviso "Usalo junto con tu folleto". Las respuestas valen igual cuando después se carga el texto.
 14. Probar 320, 390, 768, 900 y 1280px, letra Enorme, ambos temas, teclado virtual, recarga a mitad de escritura, dos pestañas, HTML dentro de una nota, falta de espacio, cambio de medianoche, y las dos variantes: con texto y carpeta publicable.
 
+## Fase 13C — Versículos en la misma pantalla ✅ Hecha (31/12/2026)
+
+Va antes de la 13B. Cambia el punto 6 de la Fase 13: las citas ya no saltan a BibleGateway; abren una ventana en la misma pantalla.
+
+1. Texto: Reina-Valera 1909, dominio público, de eBible.org (https://ebible.org/spaRV1909/copyright.htm). Un archivo por libro en `biblia/rv1909/`, cargado solo cuando hace falta; funciona con `file://`. Va al repositorio y al sitio, con su crédito. No usar RVR1960 ni extraer texto de BibleGateway. Se regenera con `scripts/biblia-rv1909.py`.
+2. 66 libros, 1189 capítulos, 31102 versículos. La 1909 numera distinto de la 1960 en 16 capítulos; la tabla de ajustes está en el script y usa la numeración de la KJV (la de `scripts/biblia_es.py`). No se cotejó contra el texto de la RVR1960.
+3. Citas: `biblia.js` resuelve las de los dos planes y los enlaces de la lección.
+4. Ventana (`biblia-ui.js`): intercepta los enlaces a BibleGateway, que conservan su dirección. Capítulo completo con el rango resaltado, índice si hay varios pasajes, tamaño de letra, capítulo anterior y siguiente, y "Abrir en RVR1960". Se cierra con el botón, Escape, un toque afuera o Atrás.
+
 ## Fase 14 — Maestros y carga de material
 
 ✅ Punto 3 adelantado (31/12/2026, antes de la 13B): "Mi material" en `material.js`, con los libros y la lección. Falta el material para maestros; se suma como otro tipo en `TIPOS`.
