@@ -131,6 +131,8 @@ const Almacen = (function () {
         return true;
     }
 
+    const leerCambios = planId => leerJSON(`cambiosProgreso:${planId}`, 'objeto');
+
     function ultimoCambio(planId) {
         const cambios = leerJSON(`cambiosProgreso:${planId}`, 'objeto');
         return Object.values(cambios).reduce((mayor, cambio) =>
@@ -373,6 +375,7 @@ const Almacen = (function () {
         guardarLugarLibro,
         borrarLugarLibro,
         ultimoCambio,
+        leerCambios,
         leerUltimoPlan,
         guardarUltimoPlan,
         leerEscuela,

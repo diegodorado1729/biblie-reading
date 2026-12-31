@@ -12,7 +12,6 @@ let pantallaPrevia = null;
 let pantallaActual = null;
 let notasMostradas = [];
 let fallaBorrador = false;
-let temporizadorAviso = null;
 let agendaPlan = null;
 let hoyMostrado = null;
 let reprogramacion = null;
@@ -31,8 +30,7 @@ const marca = document.getElementById('marca');
 const pantallaInicio = document.getElementById('pantallaInicio');
 const tituloInicio = document.getElementById('tituloInicio');
 const listaSecciones = document.getElementById('listaSecciones');
-const continuarLectura = document.getElementById('continuarLectura');
-const continuarContenido = document.getElementById('continuarContenido');
+const paraHoy = document.getElementById('paraHoy');
 const btnVolverInicio = document.getElementById('btnVolverInicio');
 const selectorPlanes = document.getElementById('selectorPlanes');
 const tituloSelector = document.getElementById('tituloSelector');
@@ -97,7 +95,6 @@ const tituloLibros = document.getElementById('tituloLibros');
 const listaLibros = document.getElementById('listaLibros');
 const avisoLectorLibre = document.getElementById('avisoLectorLibre');
 const fechaHoy = document.getElementById('fechaHoy');
-const avisosAtraso = document.getElementById('avisosAtraso');
 const avisoAgendaInicio = document.getElementById('avisoAgendaInicio');
 const avisoAtrasoPlan = document.getElementById('avisoAtrasoPlan');
 const textoAtrasoPlan = document.getElementById('textoAtrasoPlan');
@@ -126,9 +123,13 @@ function progresoActual() {
 }
 
 function mostrarEstadoLector(texto, esError = false) {
-    estadoLector.textContent = texto;
     estadoLector.classList.toggle('con-error', esError);
-    if (esError) mostrarNotas(true);
+    if (esError) {
+        Mensajes.error(estadoLector, texto, { volverA: () => tituloLector });
+        mostrarNotas(true);
+    } else {
+        estadoLector.textContent = texto;
+    }
 }
 
 function motivoDeFallo() {
@@ -143,7 +144,7 @@ function avisarFalloDeGuardado(que, general = false) {
     const texto = `No se pudo guardar ${que}. ${motivoDeFallo()}`.trim();
 
     if (!general && lectorAbierto() && modoLibre) {
-        avisoLectorLibre.textContent = texto;
+        Mensajes.error(avisoLectorLibre, texto, { volverA: () => tituloLector, alCerrar: () => { avisoLectorLibre.hidden = true; } });
         avisoLectorLibre.hidden = false;
         return;
     }
@@ -152,14 +153,11 @@ function avisarFalloDeGuardado(que, general = false) {
         return;
     }
 
-    avisoAlmacen.textContent = texto;
+    Mensajes.error(avisoAlmacen, texto, { alCerrar: ocultarAvisoAlmacen });
     avisoAlmacen.hidden = false;
-    clearTimeout(temporizadorAviso);
-    temporizadorAviso = setTimeout(ocultarAvisoAlmacen, 10_000);
 }
 
 function ocultarAvisoAlmacen() {
-    clearTimeout(temporizadorAviso);
     avisoAlmacen.hidden = true;
 }
 
@@ -318,7 +316,7 @@ function dibujarPlanes() {
 
 function ocultarDeshacer() {
     ultimaMarca = null;
-    retirarAviso(avisoDeshacer);
+    Mensajes.quitar(avisoDeshacer);
 }
 
 function moverFocoTrasNavegar(destino) {
@@ -328,89 +326,27 @@ function moverFocoTrasNavegar(destino) {
     if (!visible) destino.focus();
 }
 
-function planParaContinuar() {
-    const disponibles = PLANES_ENCUENTRO.filter(planDisponible);
-    const guardado = Almacen.leerUltimoPlan();
-    const ultimo = disponibles.find(plan => plan.id === guardado);
-    if (ultimo) return ultimo;
-    return disponibles
-        .filter(plan => hechosDelPlan(plan) > 0)
-        .reduce((mejor, plan) => (!mejor || Almacen.ultimoCambio(plan.id) > Almacen.ultimoCambio(mejor.id) ? plan : mejor), null);
-}
-
-function filaDeContinuar(plan) {
-    const datos = window.PLANES_DATOS[plan.id];
-    const hechos = hechosDelPlan(plan);
-    const progreso = Almacen.leerProgreso(plan.id);
-    const agenda = agendaDe(plan);
-    const resumen = resumenDe(plan, agenda);
-    const proxima = datos.find(lectura => progreso[lectura.dia] !== true);
-    let detalle;
-    let estado = '';
-    if (proxima) {
-        const fecha = agenda ? agenda.fechas[String(proxima.dia)] : null;
-        const principal = fecha
-            ? `<span class="detalle-dia num">${escaparHtml(fechaCorta(fecha))}</span><span class="detalle-n num">Día ${escaparHtml(proxima.dia)}${marcaDeFecha(fecha, false)}</span>`
-            : `<span class="detalle-dia num">Día ${escaparHtml(proxima.dia)}</span>`;
-        const fin = agenda ? ` · Fin: ${escaparHtml(fechaCorta(resumen.fin))}` : '. Elegí una fecha de inicio para ver cuándo terminás.';
-        detalle = `${principal}${proxima.titulo ? `<span class="detalle-titulo">${escaparHtml(proxima.titulo)}</span>` : ''}<span class="detalle-faltan">${textoFaltan(resumen.faltan)}${fin}</span>`;
-        estado = `<span class="estado-agenda estado-agenda--${resumen.estado}">${textoEstado(resumen)}</span>`;
-    } else {
-        detalle = `<span class="detalle-titulo">${plan.parcial ? `Completaste las lecturas disponibles (hasta el día ${ultimoDiaDe(datos)})` : 'Completaste el plan'}</span>`;
-        estado = `<span class="estado-franja-plan">${plan.parcial ? 'Completado hasta el día ' + ultimoDiaDe(datos) : 'Completado'}</span>`;
-    }
-    return `
-        <li>
-            <button class="franja-plan" type="button" data-continuar="${plan.id}" data-foco="continuar">
-                <span class="texto-franja-plan">
-                    <span class="nombre-franja-plan">${escaparHtml(plan.titulo)}</span>
-                    <span class="detalle-franja-plan">${detalle}</span>
-                </span>
-                <span class="meta-franja-plan"><span class="progreso-franja num">${hechos} / ${datos.length}</span>${estado}</span>
-            </button>
-        </li>
-    `;
-}
-
-function avisoDeAtrasoInicio({ plan, resumen }) {
-    return `
-        <li class="aviso-atraso">
-            <div class="aviso-atraso__texto">
-                <span class="aviso-atraso__plan" id="atraso-${plan.id}">${escaparHtml(plan.titulo)}</span>
-                <p>${textoAtraso(resumen.atrasadas)}</p>
-            </div>
-            <button class="boton" type="button" data-reprogramar="${plan.id}" data-foco="reprogramar:${plan.id}" aria-describedby="atraso-${plan.id}">Reprogramar desde hoy</button>
-        </li>
-    `;
-}
-
 function renderizarInicio() {
     redibujarConFoco(pantallaInicio, () => {
         const hoy = hoyISO();
         hoyMostrado = hoy;
         fechaHoy.innerHTML = `<span class="fecha-hoy__rotulo">Hoy</span> <time datetime="${hoy}">${Agenda.formatoLargo(hoy)}</time>`;
-        const atrasados = PLANES_ENCUENTRO.filter(planDisponible)
-            .map(plan => ({ plan, resumen: resumenDe(plan) }))
-            .filter(({ resumen }) => resumen.atrasadas > 0);
-        avisosAtraso.hidden = atrasados.length === 0;
-        avisosAtraso.innerHTML = atrasados.map(avisoDeAtrasoInicio).join('');
-        const plan = planParaContinuar();
-        continuarLectura.hidden = !plan;
-        continuarContenido.innerHTML = plan ? filaDeContinuar(plan) : '';
+        Avisos.en(document.getElementById('avisoInicio'), 'inicio');
+        ParaHoy.dibujar(hoy);
         dibujarTarjetas();
     });
 }
 
 let tarjetasDibujadas = '';
 
-// Las secciones en preparación giran y reciben foco, pero no se abren: aria-disabled en vez de disabled.
+// Las secciones en preparación no se abren: al tocarlas muestran su aviso.
 function tarjetaDeSeccion(seccion) {
     const disponible = seccionDisponible(seccion);
     const id = seccion.id;
     const ruta = `img/portada/${seccion.imagen}`;
     return `
         <li>
-            <button class="tarjeta" type="button" data-seccion="${id}" data-foco="seccion:${id}" ${disponible ? '' : 'aria-disabled="true"'}
+            <button class="tarjeta" type="button" data-seccion="${id}" data-foco="seccion:${id}" ${disponible ? '' : 'data-preparacion aria-haspopup="dialog"'}
                     aria-labelledby="titulo-${id} estado-${id}" aria-describedby="descripcion-${id}">
                 <span class="tarjeta__giro">
                     <span class="tarjeta__cara tarjeta__frente">
@@ -466,6 +402,7 @@ function mostrarPantalla(nombre) {
     reprogramacion = null;
     avisoAgendaInicio.innerHTML = '';
     avisoAgendaPlan.innerHTML = '';
+    ParaHoy.retirarDeshacer();
 }
 
 function salirDelPlan() {
@@ -484,7 +421,7 @@ function mostrarInicio() {
     const destino = pantallaPrevia === 'encuentro' ? listaSecciones.querySelector('button[data-seccion="encuentro"]')
         : pantallaPrevia === 'libros' ? listaSecciones.querySelector('button[data-seccion="libros-elena-white"]')
         : pantallaPrevia === 'escuela' || pantallaPrevia === 'leccion' ? listaSecciones.querySelector('button[data-seccion="escuela-sabatica"]')
-        : pantallaPrevia === 'plan' ? continuarContenido.querySelector('button') : null;
+        : pantallaPrevia === 'plan' || pantallaPrevia === 'lector' ? paraHoy.querySelector(`button[data-continuar="${ultimoPlanId}"]`) : null;
     moverFocoTrasNavegar(destino || tituloInicio);
 }
 
@@ -526,6 +463,7 @@ function volverAlPlan(dia) {
 
 function mostrarSelector() {
     mostrarPantalla('encuentro');
+    Avisos.en(document.getElementById('avisoEncuentro'), 'encuentro');
     salirDelPlan();
     renderizarPlanes();
     moverFocoTrasNavegar(
@@ -536,6 +474,7 @@ function mostrarSelector() {
 function mostrarEscuela(ruta) {
     mostrarPantalla(ruta.tipo);
     salirDelPlan();
+    Avisos.en(document.getElementById('avisoEscuela'), 'escuela-sabatica');
     const inicial = rutaInicial;
     Escuela.mostrar(ruta, destino => { if (!inicial) moverFocoTrasNavegar(destino); });
 }
@@ -915,13 +854,12 @@ function aplicarMarca(dia, hecho) {
 
 function mostrarDeshacer(dia) {
     const fecha = fechaDelDia(dia);
-    const texto = fecha ? `Lectura del ${escaparHtml(fechaCorta(fecha))} (día ${dia}) marcada como leída.` : `Día ${dia} marcado como leído.`;
-    avisoDeshacer.innerHTML = `
-        <div class="deshacer__caja">
-            <span>${texto}</span>
-            <button id="btnDeshacer" type="button">Deshacer</button>
-        </div>
-    `;
+    const texto = fecha ? `Lectura del ${fechaCorta(fecha)} (día ${dia}) marcada como leída.` : `Día ${dia} marcado como leído.`;
+    Mensajes.poner(avisoDeshacer, {
+        texto,
+        acciones: [{ texto: 'Deshacer', id: 'btnDeshacer' }],
+        volverA: () => btnMarcarSiguiente.getClientRects().length ? btnMarcarSiguiente : proximaLectura
+    });
 }
 
 contenedorLecturas.addEventListener('change', evento => {
@@ -1011,7 +949,7 @@ casillaFin.className = 'lectura-casilla lectura-casilla--fin';
 casillaFin.innerHTML = '<span class="casilla"><input type="checkbox" id="casillaFin"><span class="casilla__tilde" aria-hidden="true"></span></span><span>Marcar como leída</span>';
 
 function ocultarAvisoMarca() {
-    retirarAviso(avisoMarca);
+    Mensajes.quitar(avisoMarca);
 }
 
 function actualizarPanelLector() {
@@ -1089,13 +1027,11 @@ function alMarcarEnLector(evento) {
     if (!marcarDesdeLector(hecho)) return;
     ocultarAvisoMarca();
     if (!hecho) return;
-    avisoMarca.innerHTML = `
-        <div class="deshacer__caja">
-            <span>Marcada como leída.</span>
-            <button type="button" data-deshacer-marca>Deshacer</button>
-            <button type="button" data-volver-plan>Volver al plan</button>
-        </div>
-    `;
+    Mensajes.poner(avisoMarca, {
+        texto: 'Marcada como leída.',
+        acciones: [{ texto: 'Deshacer', atributos: { 'data-deshacer-marca': '' } }, { texto: 'Volver al plan', atributos: { 'data-volver-plan': '' } }],
+        volverA: () => casillaLector
+    });
 }
 
 casillaLector.addEventListener('change', alMarcarEnLector);
@@ -1463,6 +1399,7 @@ function renderizarLibros() {
 
 function mostrarLibros() {
     mostrarPantalla('libros');
+    Avisos.en(document.getElementById('avisoLibros'), 'libros-elena-white');
     salirDelPlan();
     renderizarLibros();
     moverFocoTrasNavegar(listaLibros.querySelector(`button[data-libro="${CSS.escape(String(ultimoLibroId))}"]`) || tituloLibros);
@@ -1593,16 +1530,13 @@ listaPlanes.addEventListener('click', evento => {
     if (botonPlan && !botonPlan.disabled) irAlPlan(botonPlan.dataset.plan);
 });
 
-continuarContenido.addEventListener('click', evento => {
-    const boton = evento.target.closest('button[data-continuar]');
-    if (boton) irAlPlan(boton.dataset.continuar);
-});
-
 listaSecciones.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-seccion]');
     if (!boton) return;
     const seccion = SECCIONES.find(item => item.id === boton.dataset.seccion);
-    if (seccion && seccionDisponible(seccion) && seccion.ruta) navegarA(seccion.ruta);
+    if (!seccion) return;
+    if (seccionDisponible(seccion) && seccion.ruta) navegarA(seccion.ruta);
+    else Avisos.mostrar(seccion.id);
 });
 
 btnVolverPlanes.addEventListener('click', () => volverA('#encuentro'));
@@ -1676,7 +1610,7 @@ window.addEventListener('storage', evento => {
     if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id) || cambioDeAgenda)) {
         leerAgendaPlan();
         refrescarPlan();
-    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
+    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio|escuela:|lugarLibro:|ocultosInicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
         if (pantallaActual === 'inicio') renderizarInicio();
         else if (pantallaActual === 'libros') renderizarLibros();
         else if (pantallaActual === 'encuentro') renderizarPlanes();
@@ -1775,8 +1709,12 @@ function reiniciarFormularioInicial() {
 });
 
 function mostrarMensajeAgenda(contenedor, texto, planId = null) {
-    contenedor.innerHTML = `<div class="deshacer__caja"><span></span>${planId ? `<button type="button" data-deshacer-agenda="${planId}">Deshacer</button>` : ''}</div>`;
-    contenedor.querySelector('span').textContent = texto;
+    Mensajes.poner(contenedor, {
+        texto,
+        acciones: planId ? [{ texto: 'Deshacer', atributos: { 'data-deshacer-agenda': planId } }] : [],
+        duracion: planId ? 20_000 : undefined,
+        volverA: () => contenedor === avisoAgendaPlan ? proximaLectura : paraHoy.querySelector('button') || tituloInicio
+    });
 }
 
 function guardarNuevaAgenda(nueva) {
@@ -1910,12 +1848,12 @@ function deshacerReprogramacion(contenedor) {
         btnReprogramarPlan.hidden ? proximaLectura.focus() : btnReprogramarPlan.focus();
     } else {
         renderizarInicio();
-        const reprogramar = avisosAtraso.querySelector('button');
+        const reprogramar = paraHoy.querySelector('button[data-reprogramar]');
         if (reprogramar) reprogramar.focus();
     }
 }
 
-avisosAtraso.addEventListener('click', evento => {
+paraHoy.addEventListener('click', evento => {
     const boton = evento.target.closest('button[data-reprogramar]');
     if (boton) reprogramarEnInicio(boton.dataset.reprogramar);
 });

@@ -56,6 +56,10 @@
                         <button id="btnFechasPlan" class="boton" type="button">Elegir fechas</button>
                         <button id="btnReiniciar" class="boton" type="button">Reiniciar progreso</button>
                     </div>
+                    <div id="menuOcultos" class="menu-campo menu-respaldo" hidden>
+                        <p class="menu-subtitulo">Ocultos del inicio</p>
+                        <div id="listaOcultos" class="menu-respaldo"></div>
+                    </div>
                     <div class="menu-campo menu-respaldo">
                         <p class="menu-subtitulo">Respaldo</p>
                         <button id="btnExportar" class="boton" type="button">Exportar respaldo</button>
@@ -86,11 +90,12 @@
             <div class="contenedor">
                 <h1 id="tituloInicio" class="visually-hidden" tabindex="-1">Inicio</h1>
                 <p id="fechaHoy" class="fecha-hoy"></p>
-                <ul id="avisosAtraso" class="avisos-atraso" hidden></ul>
-                <div id="avisoAgendaInicio" class="aviso-agenda" role="status" aria-live="polite"></div>
-                <section id="continuarLectura" class="continuar" aria-labelledby="etiquetaContinuar" hidden>
-                    <h2 id="etiquetaContinuar" class="etiqueta">Continuar tu lectura</h2>
-                    <ul id="continuarContenido" class="lista-planes lista-planes--continuar"></ul>
+                <div id="avisoInicio" class="aviso-lugar"></div>
+                <div id="avisoAgendaInicio" class="aviso-agenda mensaje-lugar" role="status" aria-live="polite"></div>
+                <section id="paraHoy" class="hoy" aria-labelledby="etiquetaHoy" hidden>
+                    <h2 id="etiquetaHoy" class="etiqueta">Para hoy</h2>
+                    <p id="hoyListo" class="hoy__listo" hidden>No te queda nada pendiente por hoy.</p>
+                    <ul id="listaHoy" class="lista-planes"></ul>
                 </section>
                 <section aria-labelledby="tituloSecciones">
                     <h2 id="tituloSecciones" class="visually-hidden">Secciones</h2>
@@ -110,6 +115,7 @@
                     <h1 id="tituloSelector" tabindex="-1">Planes de Encuentro</h1>
                     <p class="bajada">Elegí un plan para continuar con tu lectura.</p>
                 </div>
+                <div id="avisoEncuentro" class="aviso-lugar"></div>
                 <ol id="listaPlanes" class="lista-planes"></ol>
             </div>
         </section>
@@ -120,11 +126,13 @@
                     <h1 id="tituloLibros" tabindex="-1">Libros de Elena de White</h1>
                     <p class="bajada">Elegí un libro para leerlo completo. La app recuerda dónde quedaste.</p>
                 </div>
+                <div id="avisoLibros" class="aviso-lugar"></div>
                 <ol id="listaLibros" class="lista-planes"></ol>
             </div>
         </section>
 
         <section id="pantallaEscuela" class="pantalla oculto" aria-labelledby="tituloEscuela">
+            <div id="avisoEscuela" class="contenedor aviso-lugar"></div>
             <div id="escuelaContenido" class="contenedor"></div>
             <p id="escuelaEstado" class="esc-estado" role="status" aria-live="polite"></p>
         </section>
@@ -135,7 +143,7 @@
                     <p id="textoAtrasoPlan"></p>
                     <button id="btnReprogramarPlan" class="boton" type="button">Reprogramar desde hoy</button>
                 </section>
-                <div id="avisoAgendaPlan" class="aviso-agenda" role="status" aria-live="polite"></div>
+                <div id="avisoAgendaPlan" class="aviso-agenda mensaje-lugar" role="status" aria-live="polite"></div>
                 <section id="proximaLectura" class="proxima" aria-labelledby="etiquetaProxima" tabindex="-1">
                     <h2 id="etiquetaProxima" class="etiqueta">Próxima lectura</h2>
                     <div id="proximaContenido">
@@ -147,7 +155,7 @@
                     </div>
                     <p id="mensajeCompleto" class="proxima__completo" hidden></p>
                 </section>
-                <div id="avisoDeshacer" class="deshacer" role="status" aria-live="polite"></div>
+                <div id="avisoDeshacer" class="mensaje-lugar" role="status" aria-live="polite"></div>
 
                 <details id="bloqueAgenda" class="bloque-agenda" hidden>
                     <summary id="tituloAgenda">¿Cuándo empezás?</summary>
@@ -225,7 +233,7 @@
                 </article>
             </div>
 
-            <div id="avisoMarca" class="aviso-marca" role="status" aria-live="polite"></div>
+            <div id="avisoMarca" class="aviso-marca mensaje-lugar" role="status" aria-live="polite"></div>
         </section>
     </main>
 
@@ -270,6 +278,17 @@
         </div>
     </dialog>
 
+    <dialog id="dialogoAviso" class="dialogo" aria-labelledby="tituloAviso" aria-describedby="cuerpoAviso">
+        <h2 id="tituloAviso"></h2>
+        <div id="cuerpoAviso" class="aviso-seccion"></div>
+        <div class="dialogo__botones">
+            <button id="cargarDesdeAviso" class="boton" type="button" data-cargar-material hidden>Cargar mi archivo</button>
+            <button id="cerrarAviso" class="boton boton--principal" type="button" autofocus>Cerrar</button>
+        </div>
+    </dialog>
+
+    <div id="deshacerHoy" class="hoy__deshacer mensaje-lugar" role="status" aria-live="polite"></div>
+
     <dialog id="dialogoBiblia" class="biblia" aria-labelledby="tituloBiblia">
         <div class="biblia__marco">
             <header class="biblia__cabeza">
@@ -305,7 +324,10 @@
     <script src="biblia.js"></script>
     <script src="escuela/2027-1.js"></script>
     <script src="escuela/diagrama.js"></script>
+    <script src="mensajes.js"></script>
     <script src="escuela.js"></script>
+    <script src="avisos.js"></script>
+    <script src="para-hoy.js"></script>
     <script src="app.js"></script>
     <script src="respaldo-ui.js"></script>
     <script src="material-ui.js"></script>

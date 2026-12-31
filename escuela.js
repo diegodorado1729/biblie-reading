@@ -147,8 +147,9 @@ const Escuela = (function () {
 
     function estado(texto, esError = false) {
         const salida = document.getElementById('escuelaEstado');
-        salida.textContent = texto;
         salida.classList.toggle('con-error', esError);
+        if (esError) Mensajes.error(salida, texto, { volverA: () => document.getElementById('tituloEscuela') });
+        else salida.textContent = texto;
     }
 
     function cambiar(id, valor, enElActo = false) {
@@ -563,7 +564,7 @@ const Escuela = (function () {
         const margen = nodo('aside', 'esc-margen');
         const id = `dia:${vista.dia}`;
         const area = areaDe(id, 4, 'Nota del día');
-        const aviso = nodo('div', 'esc-deshacer');
+        const aviso = nodo('div', 'esc-deshacer mensaje-lugar');
         aviso.setAttribute('role', 'status');
         const escribir = texto => {
             area.value = texto;
@@ -574,11 +575,15 @@ const Escuela = (function () {
             if (!area.value) return;
             borrada = area.value;
             escribir('');
-            aviso.replaceChildren(nodo('span', '', 'Borraste la nota. '), boton('boton-texto', 'Deshacer', () => {
-                escribir(borrada);
-                aviso.replaceChildren();
-                area.focus();
-            }));
+            Mensajes.poner(aviso, {
+                texto: 'Borraste la nota.',
+                acciones: [{ texto: 'Deshacer', alPulsar: () => {
+                    escribir(borrada);
+                    Mensajes.quitar(aviso);
+                    area.focus();
+                } }],
+                volverA: () => borrar
+            });
             aviso.querySelector('button').focus();
         });
         margen.append(nodo('h2', 'etiqueta', 'Nota del día'), area, borrar, aviso);
@@ -694,6 +699,41 @@ const Escuela = (function () {
         redibujarConFoco(contenedor(), () => contenedor().replaceChildren(cabecera, lista));
     }
 
+    /* ---------- para el inicio ---------- */
+
+    // El día de hoy durante el trimestre, haya o no algo guardado; null fuera de él.
+    function paraHoy(hoy) {
+        for (const trimestre of trimestres()) {
+            const auto = diaAutomatico(indiceDe(trimestre), hoy);
+            if (!auto) continue;
+            const leccion = indiceDe(trimestre).lecciones[auto.n - 1];
+            const dia = leccion.dias.find(d => d.id === auto.dia);
+            const clave = EscuelaFormato.claveDe(trimestre, auto.n);
+            const elementos = { ...Almacen.leerEscuela(clave).elementos, ...(memoria.get(clave)?.pendientes || {}) };
+            const estudiado = d => Boolean(elementos[`estudiado:${d.id}`]?.hecho);
+            return {
+                trimestre, n: auto.n, dia: auto.dia,
+                leccion: leccion.titulo, titulo: dia.titulo, fecha: fechaDeDia(dia),
+                clase: leccion.sabado === hoy,
+                hechos: leccion.dias.filter(estudiado).length,
+                marcada: estudiado(dia),
+                destino: hashDia(trimestre, auto.n, auto.dia)
+            };
+        }
+        return null;
+    }
+
+    function marcarEstudiado(trimestre, n, dia, hecho) {
+        guardar();
+        const clave = EscuelaFormato.claveDe(trimestre, n);
+        const base = Almacen.leerEscuela(clave);
+        const nuevo = EscuelaFormato.aplicarPendientes(base, base, { [`estudiado:${dia}`]: { hecho, ts: Date.now() } });
+        if (!Almacen.guardarEscuela(clave, nuevo)) return false;
+        const enMemoria = memoria.get(clave);
+        if (enMemoria && !Object.keys(enMemoria.pendientes).length) memoria.delete(clave);
+        return true;
+    }
+
     /* ---------- entrada ---------- */
 
     function mostrar(ruta, moverFoco) {
@@ -767,5 +807,5 @@ const Escuela = (function () {
         if (contenedor().contains(document.activeElement) && document.activeElement.matches('textarea')) dejarALaVista(document.activeElement);
     });
 
-    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar, actualizarTexto };
+    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar, actualizarTexto, paraHoy, marcarEstudiado };
 })();

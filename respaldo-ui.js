@@ -284,8 +284,8 @@
         reprogramacion = null;
         ocultarDeshacer();
         ocultarAvisoAlmacen();
-        avisoAgendaInicio.replaceChildren();
-        avisoAgendaPlan.replaceChildren();
+        Mensajes.quitar(avisoAgendaInicio);
+        Mensajes.quitar(avisoAgendaPlan);
         if (planActual) {
             leerAgendaPlan();
             calcularSemanaInicial();

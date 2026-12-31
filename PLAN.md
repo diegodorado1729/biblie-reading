@@ -331,6 +331,46 @@ Va antes de la 13B. Cambia el punto 6 de la Fase 13: las citas ya no saltan a Bi
 5. `armar-sitio.sh` publica `escuela/2027-1.js` y falla si encuentra `escuela/textos/`, `_fuentes/`, un PDF o un libro. Comprobarlo con un archivo colado a propósito.
 6. Probar por HTTP sobre la carpeta publicable: cargar trimestre, maestros y libro, recargar, quitar, archivo roto, ajeno o de otro trimestre, y falta de espacio. Correr todas las baterías anteriores.
 
+## Fase 15 — Inicio y avisos ✅ Hecha (31/12/2026)
+
+1. "Para hoy" en el inicio, arriba de las tarjetas, reemplaza a "Continuar tu lectura". Una fila por cada lectura iniciada:
+   - Todos los planes con fecha de inicio o con lecturas marcadas, no solo el último.
+   - Escuela Sabática durante el trimestre, aunque no se haya empezado: lección, día de hoy, título y días estudiados (3 / 7). El sábado, la lección que se estudia en la clase.
+   - Un libro abierto en lectura libre: "Seguí en…", con el capítulo.
+   - Estructura lista para sumar la Biblia en la Fase 16.
+2. Cada fila lleva a la lectura exacta y tiene su casilla para marcarla ahí mismo, con Deshacer. La lectura libre no tiene casilla. Lo pendiente va primero; lo hecho queda abajo, atenuado. Si está todo hecho, un mensaje breve.
+3. El aviso de atraso va dentro de la fila de su plan, con las mismas opciones. La Escuela Sabática no marca atraso.
+4. "Ocultar del inicio" en cada fila, reversible desde Ajustes. No borra nada y entra en el respaldo.
+5. Sin nada iniciado, además de la Escuela Sabática, una invitación a elegir un plan.
+6. Avisos. Un solo archivo `avisos.js` con los textos. En el inicio y en cada sección, un recuadro con la imagen de la sección atenuada de fondo y contraste de al menos 4.5:1. Se pliega a una línea y recuerda ese estado; si cambia el texto, vuelve a mostrarse abierto. No tapa ni empuja lo principal fuera de la primera pantalla en 390px. Las secciones en preparación muestran su aviso al tocarlas.
+7. Pruebas: uno, dos y ningún plan; con y sin fechas; atraso; sábado; antes y después del trimestre; medianoche; marcar y deshacer desde el inicio con otra pestaña abierta; respaldo; 320, 390 y 1280px; letra Enorme; ambos temas; todas las baterías. Capturas del inicio con dos planes y la lección, y de cada aviso, en 390 y 1280px.
+
+Ajustes pedidos antes del commit (hechos):
+
+- Mensajes con "Deshacer" (inicio, plan, lector, fechas y nota del día) con un solo mecanismo, `mensajes.js`: flotan abajo, se van a los 8 s (fechas: 20 s), tienen × y el tiempo se detiene con el cursor encima, foco de teclado o la pestaña oculta. Uno nuevo reemplaza al anterior.
+- Los avisos de error no se van solos y tienen ×.
+- "Ocultar del inicio" es una × arriba a la derecha de cada fila.
+- "Página en prueba" aparece solo en el título; el aviso de Plan Encuentro tiene espacio arriba.
+
+## Fase 16 — Lector bíblico
+
+1. Activar la sección Biblia con la RV1909 que ya está. Rutas `#biblia`, `#biblia/<libro>` y `#biblia/<libro>/<capítulo>`, con las reglas de volver actuales.
+2. Entrada: "Seguí leyendo", Antiguo y Nuevo Testamento, y un campo que entienda "Juan 3:16" o "sal 23" con el analizador de `biblia.js`.
+3. Lector con el diseño del lector actual: libro y capítulo, anterior y siguiente, tamaño de letra y lugar recordado. Capítulo marcado como leído, con avance por libro.
+4. Desde la ventana de versículos, "Leer en la Biblia" abre el mismo lugar, y Atrás vuelve a donde estaba.
+5. Elegir entre versículos separados o texto corrido.
+6. La versión como dato (id, nombre, licencia, carpeta) para agregar otra sin tocar el lector.
+7. Sumarla a "Para hoy", al respaldo y a los avisos.
+8. Solo investigar: qué Biblias en español más modernas permiten publicarse en una web. Mostrar nombre, licencia textual y enlace a la página de origen. No integrar ninguna.
+
+## Fase 17 — Color de fondo
+
+1. En Ajustes, el tema suma "Personalizado", con `input type="color"`, campo hexadecimal, seis sugerencias y "Volver al original".
+2. A partir del fondo, calcular toda la paleta: tinta, secundarios, bordes, superficies, acento, error, foco y resaltado. La tinta es blanca o negra según cuál tenga más contraste. Texto y enlaces, al menos 4.5:1; bordes de controles y foco, al menos 3:1. Si un tono secundario no llega, usar la tinta. Si el acento se confunde con el fondo, corregir su luminosidad y, si no alcanza, usar la tinta con subrayado.
+3. Aplicarlo antes de dibujar la página, sin destello. Alcanza a todas las pantallas, diálogos, renglones, diagrama, casillas y barra del navegador. La impresión sale siempre sobre blanco.
+4. Vista previa mientras se elige, sin guardar en cada movimiento. Guardar `{ v: 1, fondo, letra: null }`; "letra" queda para después. Entra en el respaldo y se valida.
+5. Prueba automática: 500 colores repartidos por todo el espectro, incluidos grises medios y colores muy saturados. Ninguno puede quedar por debajo de los contrastes pedidos.
+
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
 - Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.

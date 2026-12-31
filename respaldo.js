@@ -31,6 +31,7 @@ const Respaldo = (function () {
         const valor = leer(texto);
         return Array.isArray(valor) && valor.every(elemento => typeof elemento === 'string');
     };
+    const esListaDeFilas = texto => esListaDeTextos(texto) && leer(texto).every(id => new RegExp(`^(escuela|(plan|libro):${PLAN})$`).test(id));
     const esInstante = texto => /^\d{4}-\d{2}-\d{2}T/.test(texto) && Number.isFinite(Date.parse(texto));
     const unoDe = opciones => texto => opciones.includes(texto);
 
@@ -51,7 +52,8 @@ const Respaldo = (function () {
         { patron: /^escalaTextoLector$/, tipo: 'preferencia', valido: texto => /^\d{1,3}$/.test(texto) },
         { patron: /^temaOscuroLector$/, tipo: 'preferencia', valido: unoDe(['true', 'false']) },
         { patron: /^temaApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'claro', 'oscuro']) },
-        { patron: /^animacionesApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'reducidas']) }
+        { patron: /^animacionesApp$/, tipo: 'preferencia', valido: unoDe(['sistema', 'reducidas']) },
+        { patron: /^ocultosInicio$/, tipo: 'preferencia', valido: esListaDeFilas }
     ];
 
     function reglaDe(clave) {
