@@ -200,6 +200,25 @@ const Almacen = (function () {
         return escribirJSON(clave, valor, 'escuela');
     }
 
+    function leerLugarBiblia() {
+        const { valor } = analizar(leerTexto('lugarBiblia'), 'objeto');
+        if (!valor || typeof valor.libro !== 'string' || !Number.isInteger(valor.capitulo) || valor.capitulo < 1) return null;
+        return { libro: valor.libro, capitulo: valor.capitulo, versiculo: Number.isInteger(valor.versiculo) ? valor.versiculo : 1 };
+    }
+
+    function guardarLugarBiblia(lugar) {
+        return escribirJSON('lugarBiblia', lugar, 'objeto');
+    }
+
+    // Capítulos marcados: { "genesis:1": { hecho, ts } }. El instante permite combinar respaldos.
+    function leerLeidos() {
+        return analizar(leerTexto('capitulosLeidos'), 'objeto').valor || {};
+    }
+
+    function marcarCapitulo(clave, hecho) {
+        return escribirJSON('capitulosLeidos', { ...leerLeidos(), [clave]: { hecho, ts: Date.now() } }, 'objeto');
+    }
+
     function claveNotas(ref) {
         return `notasLector:${ref}`;
     }
@@ -363,6 +382,10 @@ const Almacen = (function () {
         volcar,
         aplicarCambios,
         leerUltimoRespaldo,
+        leerLugarBiblia,
+        guardarLugarBiblia,
+        leerLeidos,
+        marcarCapitulo,
         guardarUltimoRespaldo,
         claveProgreso,
         claveAgenda,

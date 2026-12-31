@@ -389,8 +389,10 @@ function mostrarPantalla(nombre) {
     document.getElementById('pantallaEscuela').classList.toggle('oculto', nombre !== 'escuela' && nombre !== 'leccion');
     document.getElementById('btnVolverEscuela').classList.toggle('oculto', nombre !== 'leccion');
     lectorEspiritu.classList.toggle('oculto', nombre !== 'lector');
-    document.getElementById('barra').classList.toggle('oculto', nombre === 'lector');
-    if (nombre === 'lector') cerrarMenuConfig();
+    document.getElementById('pantallaBiblia').classList.toggle('oculto', nombre !== 'biblia');
+    document.getElementById('lectorBiblia').classList.toggle('oculto', nombre !== 'lectorBiblia');
+    document.getElementById('barra').classList.toggle('oculto', nombre === 'lector' || nombre === 'lectorBiblia');
+    if (nombre === 'lector' || nombre === 'lectorBiblia') cerrarMenuConfig();
     if (nombre !== 'plan' && nombre !== 'lector') ocultarCelebracion();
     cabeceraPlan.classList.toggle('oculto', nombre !== 'plan');
     btnVolverPlanes.classList.toggle('oculto', nombre !== 'plan');
@@ -420,6 +422,7 @@ function mostrarInicio() {
     renderizarInicio();
     const destino = pantallaPrevia === 'encuentro' ? listaSecciones.querySelector('button[data-seccion="encuentro"]')
         : pantallaPrevia === 'libros' ? listaSecciones.querySelector('button[data-seccion="libros-elena-white"]')
+        : pantallaPrevia === 'biblia' || pantallaPrevia === 'lectorBiblia' ? listaSecciones.querySelector('button[data-seccion="biblia"]')
         : pantallaPrevia === 'escuela' || pantallaPrevia === 'leccion' ? listaSecciones.querySelector('button[data-seccion="escuela-sabatica"]')
         : pantallaPrevia === 'plan' || pantallaPrevia === 'lector' ? paraHoy.querySelector(`button[data-continuar="${ultimoPlanId}"]`) : null;
     moverFocoTrasNavegar(destino || tituloInicio);
@@ -525,6 +528,8 @@ function resolverRutaLectura() {
 function resolverRuta() {
     if (!location.hash) return { tipo: 'inicio' };
     if (location.hash === '#encuentro') return { tipo: 'encuentro' };
+    const biblia = BibliaLector.resolver(location.hash);
+    if (biblia) return biblia;
     const escuela = Escuela.resolver(location.hash, hoyISO());
     if (escuela) return escuela;
     const lectura = resolverRutaLectura();
@@ -561,7 +566,12 @@ function renderizarRuta() {
     if (ruta.tipo !== 'escuela' && ruta.tipo !== 'leccion') Escuela.salir();
     else Escuela.guardar();
 
-    if (ruta.tipo === 'plan') {
+    const esBiblia = ruta.tipo.startsWith('biblia');
+    if (!esBiblia) BibliaLector.salir();
+    if (esBiblia) {
+        salirDelPlan();
+        BibliaLector.mostrar(ruta);
+    } else if (ruta.tipo === 'plan') {
         if (!planActual || planActual.id !== ruta.plan.id) mostrarPlan(ruta.plan);
         else if (pantallaActual !== 'plan') volverAlPlan(diaDejado);
     } else if (ruta.tipo === 'lectura') {
@@ -584,9 +594,9 @@ let transicionPantalla = null;
 
 // Cambio de pantalla con fundido breve. El lector queda afuera: su texto no se anima.
 function cambiarDeRuta() {
-    const haciaLector = /^#(plan\/[^/]+\/leer|libros\/)/.test(location.hash);
+    const haciaLector = /^#(plan\/[^/]+\/leer|libros\/|biblia\/[^/]+\/)/.test(location.hash);
     if (rutaInicial || !document.startViewTransition || Apariencia.movimientoReducido()
-        || haciaLector || pantallaActual === 'lector') {
+        || haciaLector || pantallaActual === 'lector' || pantallaActual === 'lectorBiblia') {
         renderizarRuta();
         return;
     }
@@ -1047,7 +1057,7 @@ avisoMarca.addEventListener('click', evento => {
 // En pantallas anchas la casilla va en el panel lateral; en angostas, en la franja.
 function ubicarCasilla() {
     if (pantallaAncha.matches) lectorReferencias.after(etiquetaCasilla);
-    else document.querySelector('.lector__franja').append(etiquetaCasilla);
+    else lectorEspiritu.querySelector('.lector__franja').append(etiquetaCasilla);
 }
 pantallaAncha.addEventListener('change', ubicarCasilla);
 ubicarCasilla();
@@ -1188,7 +1198,7 @@ irALectura.addEventListener('click', () => {
 botonNotas.addEventListener('click', () => {
     mostrarNotas(!lectorEspiritu.classList.contains('detalle-abierto'));
 });
-document.querySelector('.lector__franja').addEventListener('click', evento => {
+lectorEspiritu.querySelector('.lector__franja').addEventListener('click', evento => {
     if (modoLibre || evento.target.closest('button, label, input, a')) return;
     mostrarNotas(!lectorEspiritu.classList.contains('detalle-abierto'));
 });
@@ -1610,10 +1620,11 @@ window.addEventListener('storage', evento => {
     if (planActual && (clave === null || clave === Almacen.claveProgreso(planActual.id) || cambioDeAgenda)) {
         leerAgendaPlan();
         refrescarPlan();
-    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio|escuela:|lugarLibro:|ocultosInicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
+    } else if (!planActual && (clave === null || /^(progreso|cambiosProgreso|agenda|reinicio|escuela:|lugarLibro:|lugarBiblia|capitulosLeidos|vistaBiblia|ocultosInicio)/.test(clave) || clave === Almacen.CLAVE_ULTIMO_PLAN)) {
         if (pantallaActual === 'inicio') renderizarInicio();
         else if (pantallaActual === 'libros') renderizarLibros();
         else if (pantallaActual === 'encuentro') renderizarPlanes();
+        else if (pantallaActual === 'biblia' || pantallaActual === 'lectorBiblia') BibliaLector.refrescar();
     }
     if (clave === null || EscuelaFormato.CLAVE.test(clave)) Escuela.alCambiarAlmacen(clave);
     if (!planActual && pantallaActual === 'libros' && (clave === null || /^lugarLibro:/.test(clave))) renderizarLibros();
@@ -1881,7 +1892,10 @@ confirmarReinicio.addEventListener('click', () => {
     if (!planActual) return;
     const plan = planActual;
     if (!Almacen.reiniciarPlan(plan.id)) {
-        errorReinicio.textContent = `No se pudo reiniciar el progreso y no se cambió nada. ${motivoDeFallo()}`.trim();
+        Mensajes.error(errorReinicio, `No se pudo reiniciar el progreso y no se cambió nada. ${motivoDeFallo()}`.trim(), {
+            volverA: () => cancelarReinicio,
+            alCerrar: () => { errorReinicio.hidden = true; errorReinicio.textContent = ''; }
+        });
         errorReinicio.hidden = false;
         return;
     }

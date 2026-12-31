@@ -1005,7 +1005,7 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .hoy { margin-bottom: var(--space-xl); }
 .hoy .lista-planes { margin-top: var(--space-xs); }
 .hoy__listo { margin-top: var(--space-xs); font-family: var(--font-display); font-weight: 600; }
-.hoy__fila { display: grid; grid-template-columns: auto minmax(0, 1fr) var(--touch); column-gap: var(--space-sm); }
+.hoy__fila { display: grid; grid-template-columns: var(--touch) minmax(0, 1fr) var(--touch); column-gap: var(--space-sm); }
 .hoy__fila > .franja-plan { grid-column: 2; padding: var(--space-md) 0 var(--space-xs); }
 .hoy__casilla { grid-column: 1; grid-row: 1; display: flex; align-items: center; justify-content: center; align-self: start; min-width: var(--touch); min-height: var(--touch); margin-top: var(--space-sm); cursor: pointer; }
 .hoy__pie { grid-column: 2 / -1; min-width: 0; }
@@ -1026,6 +1026,8 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .deshacer__caja .mensaje__cerrar { position: absolute; top: var(--space-2xs); right: var(--space-2xs); color: var(--color-ink); text-decoration: none; }
 .aviso-almacen:not([hidden]), .aviso-lector-libre:not([hidden]), .estado-lector.con-error, .esc-estado.con-error { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .esc-estado.con-error { pointer-events: auto; }
+.dialogo__error:not([hidden]), .material__linea.con-error { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.material__linea.con-error { color: var(--color-error); font-weight: 700; }
 
 /* ===== Avisos de sección ===== */
 .aviso-seccion { --velo-aviso: color-mix(in oklab, var(--color-paper) 88%, transparent); border: var(--rule-hair) solid var(--color-rule-2); background-color: var(--color-paper); background-position: center; background-size: cover; color: var(--color-ink); font-family: var(--font-display); font-size: 1rem; font-weight: 500; line-height: 1.35; }
@@ -1037,3 +1039,34 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .encabezado-selector + .aviso-lugar { margin-top: var(--space-md); }
 #avisoEscuela { margin-top: var(--space-md); margin-bottom: var(--space-md); }
 #cuerpoAviso { padding-top: var(--space-sm); margin-block: var(--space-sm); }
+
+/* ===== Sección Biblia ===== */
+.biblia-seguir { margin-top: var(--space-md); }
+.biblia-buscar { margin-block: var(--space-md) var(--space-lg); max-width: 30rem; }
+.biblia-buscar label { display: block; margin-bottom: var(--space-3xs); font-family: var(--font-display); font-weight: 600; }
+.biblia-buscar__linea { display: flex; gap: var(--space-xs); }
+.biblia-buscar input { flex: 1; min-width: 0; min-height: var(--touch); padding: 0 var(--space-xs); border: var(--rule-hair) solid var(--color-ink); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font: inherit; }
+.biblia-buscar__error { color: var(--color-error); font-family: var(--font-display); font-weight: 700; }
+.biblia-libros { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: 0 var(--space-md); margin: var(--space-xs) 0 var(--space-lg); padding: 0; border-top: var(--rule-heavy) solid var(--color-ink); list-style: none; }
+.biblia-libros li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.biblia-libros__libro { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); width: 100%; min-height: var(--touch); padding: var(--space-2xs) 0; border: 0; background: none; color: var(--color-ink); font-family: var(--font-display); font-size: 1rem; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.biblia-libros__libro:hover { background: var(--color-paper-2); }
+.biblia-libros__avance { flex: none; color: var(--color-muted); font-size: 0.875rem; font-weight: 500; }
+.biblia-avance { height: 0.375rem; margin-top: var(--space-xs); overflow: hidden; background: var(--color-paper-3); }
+.biblia-avance > div { height: 100%; background: var(--color-accent); transform-origin: left center; }
+.biblia-capitulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(3rem, var(--touch)), 1fr)); gap: var(--space-2xs); margin: var(--space-md) 0 var(--space-xl); padding: 0; list-style: none; }
+.biblia-capitulos__capitulo { width: 100%; min-height: max(3rem, var(--touch)); border: var(--rule-hair) solid var(--color-ink); border-radius: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-display); font-size: 1rem; font-weight: 600; cursor: pointer; }
+.biblia-capitulos__capitulo:hover { background: var(--color-paper-2); }
+.biblia-capitulos__capitulo.es-leido { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink); }
+.lector-biblia .contenido-lector { padding-block: var(--space-md) var(--space-xl); }
+.biblia-capitulo, .biblia-fin { max-width: 65ch; margin-inline: auto; }
+.biblia-capitulo sup { color: var(--color-muted); font-family: var(--font-display); font-weight: 700; }
+.contenido-lector .biblia-capitulo--separados p { margin-bottom: 0.35em; padding: 0 var(--space-2xs); border-left: 3px solid transparent; }
+.contenido-lector .biblia__resaltado { background: color-mix(in oklab, var(--color-accent) 16%, transparent); }
+.contenido-lector .biblia-capitulo--separados p.biblia__resaltado { border-left-color: var(--color-accent); }
+.biblia-fin { margin-top: var(--space-lg); padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-ink); }
+.biblia-fin .lectura-casilla { justify-content: flex-start; }
+.biblia-fin__vecinos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs); margin-top: var(--space-sm); }
+.lector-biblia .herramientas-lector select { flex: 0 1 12rem; min-width: 0; max-width: 100%; }
+.lector-biblia .herramientas-lector #bibliaCapitulo { flex-basis: 5rem; }
+.lector-biblia.lectura-libre .lector__cuando { display: block; }

@@ -352,7 +352,7 @@ Ajustes pedidos antes del commit (hechos):
 - "Ocultar del inicio" es una × arriba a la derecha de cada fila.
 - "Página en prueba" aparece solo en el título; el aviso de Plan Encuentro tiene espacio arriba.
 
-## Fase 16 — Lector bíblico
+## Fase 16 — Lector bíblico ✅ Hecha (31/12/2026)
 
 1. Activar la sección Biblia con la RV1909 que ya está. Rutas `#biblia`, `#biblia/<libro>` y `#biblia/<libro>/<capítulo>`, con las reglas de volver actuales.
 2. Entrada: "Seguí leyendo", Antiguo y Nuevo Testamento, y un campo que entienda "Juan 3:16" o "sal 23" con el analizador de `biblia.js`.
@@ -362,6 +362,16 @@ Ajustes pedidos antes del commit (hechos):
 6. La versión como dato (id, nombre, licencia, carpeta) para agregar otra sin tocar el lector.
 7. Sumarla a "Para hoy", al respaldo y a los avisos.
 8. Solo investigar: qué Biblias en español más modernas permiten publicarse en una web. Mostrar nombre, licencia textual y enlace a la página de origen. No integrar ninguna.
+
+Investigación del punto 8 (31/12/2026, ninguna integrada). Todas figuran en eBible.org como redistribuibles y con 66 libros:
+
+| Biblia | Licencia en su página | Página |
+|---|---|---|
+| Versión Biblia Libre | "Creative Commons Attribution Share-Alike license 4.0" | https://ebible.org/spavbl/copyright.htm |
+| Nueva Biblia Viva (Biblica Open, 2008) | "Attribution-ShareAlike 4.0 International License (CC BY-SA)"; "Biblica" es marca registrada | https://ebible.org/spaonbv/copyright.htm |
+| Palabra de Dios para ti | "Creative Commons Attribution license 4.0" | https://ebible.org/details.php?id=spapddpt |
+| La Biblia en Español Sencillo | "Public Domain" | https://ebible.org/spabes/copyright.htm |
+| Santa Biblia libre para el mundo | "public domain"; borrador en revisión | https://ebible.org/details.php?id=spablm |
 
 ## Fase 17 — Color de fondo
 

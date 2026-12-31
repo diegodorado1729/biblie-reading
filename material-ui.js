@@ -36,6 +36,13 @@
         return `Lección de Escuela Sabática ${id}`;
     }
 
+    // Una línea del resultado. Las que informan un error llevan la ×.
+    function linea(texto, esError) {
+        const nueva = nodo('span', `material__linea${esError ? ' con-error' : ''}`, esError ? '' : texto);
+        if (esError) Mensajes.error(nueva, texto, { volverA: () => btnCargar, alCerrar: () => nueva.remove() });
+        return nueva;
+    }
+
     function dibujar() {
         const registros = Material.lista();
         lista.replaceChildren(...registros.map(registro => {
@@ -50,7 +57,7 @@
                     boton('boton boton--peligro', 'Sí, quitar', `Sí, quitar ${descripcion(registro)}`, async () => {
                         porQuitar = null;
                         const quitado = await Material.quitar(registro.id);
-                        resultado.textContent = quitado ? 'Quitaste el archivo.' : 'No se pudo quitar el archivo.';
+                        resultado.replaceChildren(quitado ? linea('Quitaste el archivo.') : linea('No se pudo quitar el archivo.', true));
                         dibujar();
                         btnCargar.focus();
                     }),
@@ -92,9 +99,9 @@
         // De a uno: un archivo inválido no afecta a los demás.
         for (const fichero of ficheros) {
             const r = await Material.cargar(fichero);
-            lineas.push(r.ok ? `${r.nombre}: cargado.` : `${r.nombre}: no se cargó. ${r.mensaje}`);
+            lineas.push(r.ok ? linea(`${r.nombre}: cargado.`) : linea(`${r.nombre}: no se cargó. ${r.mensaje}`, true));
         }
-        resultado.replaceChildren(...lineas.map(linea => nodo('span', 'material__linea', linea)));
+        resultado.replaceChildren(...lineas);
         dibujar();
     }
 

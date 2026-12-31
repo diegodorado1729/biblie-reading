@@ -212,6 +212,14 @@
             cuerpo.append(bloque);
         }
 
+        const [capAca, capArchivo] = [Respaldo.capitulosDe(calculo.actual), Respaldo.capitulosDe(pendiente.datos)];
+        if (capAca || capArchivo) {
+            const bloque = nodo('section', '', 'importar__plan');
+            bloque.append(nodo('h3', 'Biblia'),
+                nodo('p', `Capítulos leídos: acá ${capAca}, en el archivo ${capArchivo}, quedarán ${Respaldo.capitulosDe(calculo.final)}.`));
+            cuerpo.append(bloque);
+        }
+
         const reemplaza = pendiente.modo === 'reemplazar';
         if (reemplaza) {
             cuerpo.append(nodo('p', 'Reemplazar borra el progreso, las fechas, las notas y las preferencias de este dispositivo que no estén en el archivo. Podés exportar antes lo actual.', 'importar__alerta'));
@@ -234,7 +242,8 @@
     }
 
     function avisar(texto) {
-        aviso.textContent = texto;
+        if (texto) Mensajes.error(aviso, texto, { volverA: () => cancelar, alCerrar: () => avisar('') });
+        else aviso.textContent = '';
         aviso.hidden = !texto;
     }
 
@@ -291,7 +300,8 @@
             calcularSemanaInicial();
             reiniciarFormularioInicial();
             refrescarPlan();
-        } else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') Escuela.refrescar();
+        } else if (pantallaActual === 'biblia' || pantallaActual === 'lectorBiblia') BibliaLector.refrescar();
+        else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') Escuela.refrescar();
         else if (pantallaActual === 'inicio') renderizarInicio();
         else if (pantallaActual === 'libros') renderizarLibros();
         else renderizarPlanes();

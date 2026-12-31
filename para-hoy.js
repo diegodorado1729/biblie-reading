@@ -136,9 +136,27 @@ const ParaHoy = (function () {
         }] : [];
     });
 
+    function filaDeBiblia() {
+        const lugar = BibliaLector.paraHoy();
+        if (!lugar) return [];
+        const meta = [['estado-franja-plan', 'Lectura libre']];
+        if (lugar.leidos) meta.push(['progreso-franja num', `${lugar.leidos} ${lugar.leidos === 1 ? 'capítulo leído' : 'capítulos leídos'}`]);
+        return [{
+            id: 'biblia',
+            nombre: 'Biblia',
+            destino: lugar.destino,
+            grupo: 'libre',
+            atrasadas: 0,
+            casilla: null,
+            detalle: [['detalle-titulo', lugar.texto]],
+            meta
+        }];
+    }
+
     const FUENTES = [
         hoy => planesIniciados().map(plan => filaDePlan(plan, hoy)),
         filaDeEscuela,
+        filaDeBiblia,
         filasDeLibros
     ];
 
@@ -163,6 +181,7 @@ const ParaHoy = (function () {
 
     function nombreDe(id) {
         if (id === 'escuela') return 'Escuela Sabática';
+        if (id === 'biblia') return 'Biblia';
         const [tipo, planId] = id.split(':');
         const titulo = PLANES_ENCUENTRO.find(plan => plan.id === planId)?.titulo || planId;
         return tipo === 'libro' ? `${titulo} (libro)` : titulo;

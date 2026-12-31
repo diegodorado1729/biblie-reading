@@ -3,6 +3,7 @@
 const Biblia = (function () {
     'use strict';
 
+    const version = window.BIBLIA_VERSIONES[0];
     const cargas = {};
     let libros = null;
     let porNombre = null;
@@ -12,7 +13,7 @@ const Biblia = (function () {
 
     function preparar() {
         if (libros) return;
-        libros = window.BIBLIA_INDICE.map(([archivo, nombre, abreviaturas, versiculos], orden) => ({ archivo, nombre, abreviaturas, versiculos, orden }));
+        libros = window[version.indice].map(([archivo, nombre, abreviaturas, versiculos], orden) => ({ id: archivo, archivo, nombre, abreviaturas, versiculos, orden }));
         porNombre = new Map();
         libros.forEach(libro => {
             const numero = /^([1-3]) /.exec(libro.nombre);
@@ -107,14 +108,14 @@ const Biblia = (function () {
         if (!cargas[archivo]) {
             cargas[archivo] = new Promise((resolver, rechazar) => {
                 const guion = document.createElement('script');
-                guion.src = `biblia/rv1909/${archivo}.js`;
+                guion.src = `${version.carpeta}/${archivo}.js`;
                 const fallar = motivo => {
                     guion.remove();
                     delete cargas[archivo];
                     rechazar(new Error(motivo));
                 };
                 guion.onload = () => {
-                    const texto = window.BIBLIA_RV1909 && window.BIBLIA_RV1909[archivo];
+                    const texto = window[version.textos] && window[version.textos][archivo];
                     if (texto) resolver(texto);
                     else fallar('formato');
                 };
@@ -125,5 +126,9 @@ const Biblia = (function () {
         return cargas[archivo];
     }
 
-    return { analizar, capituloVecino, cargar };
+    const todos = () => { preparar(); return libros; };
+    const libro = id => todos().find(item => item.id === id) || null;
+    const libroPorNombre = texto => { preparar(); return porNombre.get(normalizar(String(texto))) || null; };
+
+    return { version, analizar, capituloVecino, cargar, libros: todos, libro, libroPorNombre };
 })();

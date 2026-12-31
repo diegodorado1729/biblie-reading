@@ -20,6 +20,7 @@
         <div class="contenedor barra__fila">
             <button id="btnVolverPlanes" class="barra__volver oculto" type="button" aria-label="Volvé a todos los planes">← Planes</button>
             <button id="btnVolverEscuela" class="barra__volver oculto" type="button" aria-label="Volvé a las lecciones">← Lecciones</button>
+            <button id="btnVolverBiblia" class="barra__volver oculto" type="button" aria-label="Volvé a los libros de la Biblia">← Biblia</button>
             <button id="btnVolverInicio" class="barra__volver oculto" type="button" aria-label="Volvé al inicio">← Inicio</button>
             <p id="marca" class="barra__marca">Año Bíblico</p>
             <div class="configuracion">
@@ -128,6 +129,38 @@
                 </div>
                 <div id="avisoLibros" class="aviso-lugar"></div>
                 <ol id="listaLibros" class="lista-planes"></ol>
+            </div>
+        </section>
+
+        <section id="pantallaBiblia" class="pantalla oculto" aria-label="Biblia">
+            <div id="bibliaContenido" class="contenedor"></div>
+        </section>
+
+        <section id="lectorBiblia" class="pantalla-lector lectura-libre lector-biblia oculto" aria-labelledby="tituloCapitulo">
+            <header class="lector__franja">
+                <button id="cerrarCapitulo" class="lector__volver" type="button" aria-label="Volvé a la pantalla anterior"><span aria-hidden="true">←</span> <span class="lector__volver-texto">Volver</span></button>
+                <div class="lector__resumen">
+                    <p id="versionCapitulo" class="lector__cuando"></p>
+                    <h1 id="tituloCapitulo" tabindex="-1">Biblia</h1>
+                </div>
+                <label class="lectura-casilla"><span class="casilla"><input id="casillaCapitulo" type="checkbox"><span class="casilla__tilde" aria-hidden="true"></span></span><span class="lectura-casilla__larga">Capítulo leído</span><span class="lectura-casilla__corta">Leído</span></label>
+            </header>
+            <div class="lector__principal">
+                <div class="herramientas-lector" role="group" aria-label="Herramientas de lectura">
+                    <label class="visually-hidden" for="bibliaLibro">Libro</label>
+                    <select id="bibliaLibro"></select>
+                    <label class="visually-hidden" for="bibliaCapitulo">Capítulo</label>
+                    <select id="bibliaCapitulo"></select>
+                    <button id="bibliaAntes" type="button" aria-label="Capítulo anterior">←</button>
+                    <button id="bibliaDespues" type="button" aria-label="Capítulo siguiente">→</button>
+                    <div class="control-tamano-lector" aria-label="Tamaño del texto">
+                        <button id="bibliaReducir" type="button" aria-label="Reducí el tamaño del texto">A−</button>
+                        <span id="bibliaEscala" aria-live="polite">100%</span>
+                        <button id="bibliaAumentar" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
+                    </div>
+                    <button id="bibliaVista" type="button">Texto corrido</button>
+                </div>
+                <article id="contenidoBiblia" class="contenido-lector" tabindex="0"></article>
             </div>
         </section>
 
@@ -294,7 +327,7 @@
             <header class="biblia__cabeza">
                 <div>
                     <h2 id="tituloBiblia" tabindex="-1"></h2>
-                    <p class="biblia__version">Reina-Valera 1909 · Dominio público · eBible.org</p>
+                    <p id="versionVentana" class="biblia__version"></p>
                 </div>
                 <button id="cerrarBiblia" class="boton boton--icono" type="button" aria-label="Cerrá la ventana">✕</button>
             </header>
@@ -305,6 +338,7 @@
                 <button id="bibliaMenos" class="boton boton--icono" type="button" aria-label="Reducí el tamaño del texto">A−</button>
                 <button id="bibliaMas" class="boton boton--icono" type="button" aria-label="Aumentá el tamaño del texto">A+</button>
                 <button id="bibliaSiguiente" class="boton boton--icono" type="button" aria-label="Capítulo siguiente">→</button>
+                <button id="bibliaLeer" class="boton" type="button">Leer en la Biblia</button>
                 <a id="abrirRvr" class="boton biblia__externo" target="_blank" rel="noopener noreferrer">Abrir en RVR1960</a>
             </footer>
         </div>
@@ -320,6 +354,7 @@
     <script src="planes/profetas-reyes.js"></script>
     <script src="lector.js"></script>
     <script src="material.js"></script>
+    <script src="biblia/versiones.js"></script>
     <script src="biblia/rv1909/indice.js"></script>
     <script src="biblia.js"></script>
     <script src="escuela/2027-1.js"></script>
@@ -327,6 +362,7 @@
     <script src="mensajes.js"></script>
     <script src="escuela.js"></script>
     <script src="avisos.js"></script>
+    <script src="biblia-lector.js"></script>
     <script src="para-hoy.js"></script>
     <script src="app.js"></script>
     <script src="respaldo-ui.js"></script>

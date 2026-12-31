@@ -49,6 +49,8 @@
 
     function capituloDe(pasaje, capitulos, c) {
         const seccion = nodo('section', 'biblia__capitulo');
+        seccion.dataset.libro = pasaje.libro.id;
+        seccion.dataset.capitulo = c;
         const nombre = pasaje.libro.nombre === 'Salmos' ? 'Salmo' : pasaje.libro.nombre;
         seccion.append(nodo('h3', '', `${nombre} ${c}`));
         capitulos[c - 1].forEach((contenido, i) => {
@@ -155,6 +157,37 @@
         externo.href = urlBiblia(etiqueta);
         mostrar([{ libro: destino.libro, desde: destino.capitulo, hasta: destino.capitulo, rangos: [], etiqueta }], etiqueta);
     }
+
+    // Abre en el lector el capítulo que está a la vista, con sus versículos resaltados.
+    // Ocupa la entrada del historial de la ventana, así "Atrás" vuelve a la pantalla donde estaba.
+    function leerEnLaBiblia() {
+        const arriba = texto.getBoundingClientRect().top;
+        const seccion = [...texto.querySelectorAll('.biblia__capitulo')].find(s => s.getBoundingClientRect().bottom > arriba + 40);
+        if (!seccion) return;
+        const marcados = [...seccion.querySelectorAll('.biblia__resaltado')].map(p => Number(p.dataset.v.split(':')[1]));
+        let hasta = marcados[0];
+        while (marcados.includes(hasta + 1)) hasta++;
+        const versiculos = !marcados.length ? null : hasta > marcados[0] ? `${marcados[0]}-${hasta}` : String(marcados[0]);
+        const destino = BibliaLector.ruta(Biblia.libro(seccion.dataset.libro), Number(seccion.dataset.capitulo), versiculos);
+        const desde = location.hash;
+        const altura = window.scrollY;
+        history.replaceState({ interno: true, origen: desde }, '', `${location.pathname}${location.search}${destino}`);
+        origen = null;
+        dialogo.close();
+        cambiarDeRuta();
+        regreso = { hash: desde, altura };
+    }
+
+    let regreso = null;
+    window.addEventListener('hashchange', () => {
+        if (!regreso || location.hash !== regreso.hash) return;
+        const { altura } = regreso;
+        regreso = null;
+        setTimeout(() => window.scrollTo(0, altura), 250);
+    });
+
+    document.getElementById('bibliaLeer').addEventListener('click', leerEnLaBiblia);
+    document.getElementById('versionVentana').textContent = `${Biblia.version.nombre} · ${Biblia.version.licencia} · ${Biblia.version.fuente}`;
 
     document.addEventListener('click', evento => {
         const enlace = evento.target.closest?.(`a[href^="${ORIGEN}"]`);

@@ -31,7 +31,8 @@ const SECCIONES = [
         id: 'biblia',
         titulo: 'Biblia',
         descripcion: 'Leer la Biblia, libro por libro.',
-        disponible: false,
+        ruta: '#biblia',
+        disponible: true,
         imagen: 'biblia',
         credito: {
             autor: 'Autor desconocido',

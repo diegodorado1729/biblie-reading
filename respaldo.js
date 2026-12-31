@@ -26,12 +26,15 @@ const Respaldo = (function () {
         esDia(dia) && esObjeto(cambio) && typeof cambio.hecho === 'boolean' && Number.isFinite(cambio.ts)));
     const esAgenda = objetoDe(valor => Agenda.esValida(valor));
     const esLugar = objetoDe(valor => Number.isInteger(valor.bloque) && valor.bloque >= 0 && typeof valor.capitulo === 'string');
+    const esLugarBiblia = objetoDe(valor => typeof valor.libro === 'string' && Number.isInteger(valor.capitulo) && valor.capitulo > 0);
+    const esCapitulos = objetoDe(valor => Object.entries(valor).every(([clave, marca]) =>
+        /^[a-z0-9-]{1,30}:\d{1,3}$/.test(clave) && esObjeto(marca) && typeof marca.hecho === 'boolean' && Number.isFinite(marca.ts)));
     const esEscuela = objetoDe(valor => EscuelaFormato.esValido(valor));
     const esListaDeTextos = texto => {
         const valor = leer(texto);
         return Array.isArray(valor) && valor.every(elemento => typeof elemento === 'string');
     };
-    const esListaDeFilas = texto => esListaDeTextos(texto) && leer(texto).every(id => new RegExp(`^(escuela|(plan|libro):${PLAN})$`).test(id));
+    const esListaDeFilas = texto => esListaDeTextos(texto) && leer(texto).every(id => new RegExp(`^(escuela|biblia|(plan|libro):${PLAN})$`).test(id));
     const esInstante = texto => /^\d{4}-\d{2}-\d{2}T/.test(texto) && Number.isFinite(Date.parse(texto));
     const unoDe = opciones => texto => opciones.includes(texto);
 
@@ -47,6 +50,9 @@ const Respaldo = (function () {
         { patron: /^resaltadosLector:[^\n]{1,200}$/, tipo: 'resaltados', valido: esListaDeTextos },
         { patron: /^borradorNota:[^\n]{1,200}$/, tipo: 'borrador', valido: texto => texto.length > 0 },
         { patron: new RegExp(`^lugarLibro:(${PLAN})$`), tipo: 'lugar', valido: esLugar },
+        { patron: /^lugarBiblia$/, tipo: 'lugar', valido: esLugarBiblia },
+        { patron: /^capitulosLeidos$/, tipo: 'capitulos', valido: esCapitulos },
+        { patron: /^vistaBiblia$/, tipo: 'preferencia', valido: unoDe(['separados', 'corrido']) },
         { patron: /^ultimoPlanEncuentro$/, tipo: 'preferencia', valido: texto => new RegExp(`^${PLAN}$`).test(texto) },
         { patron: /^tamanoLetraPreferido$/, tipo: 'preferencia', valido: unoDe(['muy-pequeno', 'pequeno', 'normal', 'grande', 'muy-grande', 'enorme']) },
         { patron: /^escalaTextoLector$/, tipo: 'preferencia', valido: texto => /^\d{1,3}$/.test(texto) },
@@ -219,6 +225,15 @@ const Respaldo = (function () {
         };
     }
 
+    // Por capítulo gana el cambio más reciente.
+    function combinarCapitulos(a, b) {
+        const unidos = { ...a };
+        Object.entries(b).forEach(([clave, marca]) => {
+            if (!unidos[clave] || marca.ts > unidos[clave].ts) unidos[clave] = marca;
+        });
+        return unidos;
+    }
+
     function unir(textoActual, textoArchivo) {
         const actual = leer(textoActual);
         const disponibles = actual.slice();
@@ -264,7 +279,9 @@ const Respaldo = (function () {
             if (['progreso', 'cambios', 'agenda', 'reinicio'].includes(tipo)) return;
             if (!(clave in actual) || !esValorValido(clave, actual[clave])) datos[clave] = archivo[clave];
             else if (tipo === 'notas' || tipo === 'resaltados') datos[clave] = unir(actual[clave], archivo[clave]);
-            else if (tipo === 'escuela') {
+            else if (tipo === 'capitulos') {
+                fijar(datos, clave, combinarCapitulos(leer(actual[clave]), leer(archivo[clave])), [actual[clave], archivo[clave]]);
+            } else if (tipo === 'escuela') {
                 fijar(datos, clave, EscuelaFormato.combinar(leer(actual[clave]), leer(archivo[clave])), [actual[clave], archivo[clave]]);
             }
         });
@@ -278,12 +295,15 @@ const Respaldo = (function () {
             .map(clave => [clave, clave in final ? final[clave] : null]);
     }
 
+    const capitulosDe = datos => ('capitulosLeidos' in datos && esValorValido('capitulosLeidos', datos.capitulosLeidos)
+        ? Object.values(leer(datos.capitulosLeidos)).filter(marca => marca.hecho).length : 0);
+
     function leidasDe(datos, planId) {
         return Object.values(planDe(datos, planId).dias).filter(marca => marca.hecho).length;
     }
 
     return {
         APP, VERSION, TAMANO_MAXIMO,
-        esPermitida, esValorValido, reglaDe, construir, nombreDeArchivo, analizar, combinar, marcarEscuela, diferencias, planesDe, leidasDe
+        esPermitida, esValorValido, reglaDe, construir, nombreDeArchivo, analizar, combinar, marcarEscuela, diferencias, planesDe, leidasDe, capitulosDe
     };
 })();
