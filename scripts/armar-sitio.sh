@@ -14,16 +14,16 @@ cp index.html "$destino/"
 cp ./*.css "$destino/"
 cp ./*.js "$destino/"
 cp -r planes "$destino/planes"
-# De la Escuela Sabática salen el índice y el código, nunca el texto de escuela/textos/.
-mkdir -p "$destino/escuela"
+# Escuela Sabática: índice, código y, con autorización, el texto de cada trimestre (solo el .js).
+mkdir -p "$destino/escuela/textos"
 cp escuela/*.js "$destino/escuela/"
-printf '\nwindow.ESCUELA_CON_TEXTO = false;\n' >> "$destino/escuela.js"
-# Sin licencia de publicación, el sitio sale sin los textos: el lector muestra solo la ficha y las notas.
+cp escuela/textos/[0-9][0-9][0-9][0-9]-[1-4].js "$destino/escuela/textos/"
+# Sin licencia de publicación, el sitio sale sin los libros: el lector muestra solo la ficha y las notas.
 printf '\nPLANES_ENCUENTRO.forEach(plan => { plan.libro = false; });\n' >> "$destino/planes.js"
 cp -r fonts "$destino/fonts"
 cp -r img "$destino/img"
 
-prohibidos=$(cd "$destino" && find . \( -iname 'PLAN.md' -o -iname '*.md' -o -iname '_archivo' -o -iname 'contra-supabase*' -o -iname '*.txt' ! -path './fonts/OFL-*.txt' -o -iname '.git*' -o -iname '.github' -o -iname 'scripts' -o -iname 'libros' -o -iname 'textos' -o -iname '_fuentes' -o -iname '*.pdf' -o -iname '*.cjs' -o -iname '*.sh' \) -print)
+prohibidos=$(cd "$destino" && find . \( -iname 'PLAN.md' -o -iname '*.md' -o -iname '_archivo' -o -iname 'contra-supabase*' -o -iname '*.txt' ! -path './fonts/OFL-*.txt' -o -iname '.git*' -o -iname '.github' -o -iname 'scripts' -o -iname 'libros' -o -iname '*.json' -o -iname '_fuentes' -o -iname '*.pdf' -o -iname '*.cjs' -o -iname '*.sh' \) -print)
 if [ -n "$prohibidos" ]; then
     echo "ERROR: la carpeta publicable contiene archivos que no corresponden:" >&2
     echo "$prohibidos" >&2

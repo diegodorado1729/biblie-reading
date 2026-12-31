@@ -1,12 +1,10 @@
 // Escuela Sabática: lista de lecciones, lectura por días y respuestas.
 // Todo lo que viene de la lección o del navegador se escribe con textContent o value, nunca como HTML.
-// El sitio publicado no lleva los textos: armar-sitio.sh apaga esta marca.
-window.ESCUELA_CON_TEXTO = true;
-
 const Escuela = (function () {
     'use strict';
 
     const PAUSA = 700;
+    const CREDITO = 'Guía de Estudio de la Biblia para la Escuela Sabática, edición para adultos. Texto incluido con autorización.';
     const INICIALES = { sab: 'S', dom: 'D', lun: 'L', mar: 'M', mie: 'M', jue: 'J', vie: 'V' };
     const NOMBRES = { sab: 'Sábado', dom: 'Domingo', lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes' };
 
@@ -85,9 +83,11 @@ const Escuela = (function () {
 
     /* ---------- texto completo, solo si está ---------- */
 
-    // Primero el archivo que cargó la persona; si no, el local (que el sitio publicado no tiene).
-    const textoDe = trimestre => Material.leccion(trimestre) || (window.ESCUELA_TEXTOS || {})[trimestre] || null;
-    const textoResuelto = trimestre => !window.ESCUELA_CON_TEXTO || textoDe(trimestre) || cargas.get(trimestre) === 'falta';
+    const ESPERA_DEL_TEXTO = 12000;
+    const delSitio = trimestre => (window.ESCUELA_TEXTOS || {})[trimestre] || null;
+    // Vale el texto del sitio, para que las correcciones lleguen a todos; si no está, el archivo cargado.
+    const textoDe = trimestre => delSitio(trimestre) || Material.leccion(trimestre);
+    const textoResuelto = trimestre => Boolean(delSitio(trimestre)) || cargas.get(trimestre) === 'falta';
 
     function cargarTexto(trimestre, alTerminar) {
         if (textoResuelto(trimestre)) {
@@ -103,13 +103,32 @@ const Escuela = (function () {
         cargas.set(trimestre, espera);
         const guion = nodo('script');
         guion.src = `escuela/textos/${trimestre}.js`;
+        let terminado = false;
+        // Con mala conexión el pedido puede no responder nunca: pasado el plazo se sigue sin texto.
         const fin = () => {
-            cargas.set(trimestre, textoDe(trimestre) ? 'listo' : 'falta');
+            if (terminado) return;
+            terminado = true;
+            clearTimeout(plazo);
+            cargas.set(trimestre, delSitio(trimestre) ? 'listo' : 'falta');
+            if (!delSitio(trimestre)) guion.remove();
             espera.forEach(funcion => funcion());
         };
+        const plazo = setTimeout(fin, ESPERA_DEL_TEXTO);
         guion.addEventListener('load', fin);
         guion.addEventListener('error', fin);
         document.head.append(guion);
+    }
+
+    function reintentar() {
+        guardar();
+        const actual = vista;
+        cargas.delete(actual.trimestre);
+        contenedor().replaceChildren(nodo('p', 'esc-aviso', 'Cargando la lección…'));
+        cargarTexto(actual.trimestre, () => {
+            if (vista !== actual) return;
+            dibujarDia();
+            document.getElementById('tituloEscuela').focus({ preventScroll: true });
+        });
     }
 
     /* ---------- guardado ---------- */
@@ -400,7 +419,13 @@ const Escuela = (function () {
     function cuerpoSinTexto(dia) {
         const cargar = boton('boton', 'Cargar mi archivo', () => {});
         cargar.dataset.cargarMaterial = '';
-        const salida = [nodo('p', 'esc-aviso', 'Usalo junto con tu folleto.'), cargar];
+        const acciones = nodo('div', 'esc-pasos');
+        acciones.append(boton('boton boton--principal', 'Reintentar', reintentar), cargar);
+        const salida = [
+            nodo('p', 'esc-aviso', 'No se pudo cargar el texto de la lección. Tus respuestas se guardan igual.'),
+            nodo('p', 'esc-aviso', 'Usalo junto con tu folleto.'),
+            acciones
+        ];
         if (dia.refs.length) {
             const lista = nodo('ul', 'esc-versiculos');
             dia.refs.forEach(ref => {
@@ -621,6 +646,7 @@ const Escuela = (function () {
         );
         pie.append(casillaDeEstudiado(), pasos);
         lectura.append(encabezado, ...(completo ? cuerpoConTexto(completo) : cuerpoSinTexto(dia)), sueltas, pie);
+        if (completo) lectura.append(nodo('p', 'esc-credito', CREDITO));
 
         const columnas = nodo('div', 'esc-columnas');
         columnas.append(lectura, notaDelDia());

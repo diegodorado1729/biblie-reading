@@ -255,6 +255,7 @@ Reglas de commit: un commit por fase; no hacer push hasta que Diego lo confirme.
 ## Escuela Sabática (Fases 12 a 14)
 - Ejecutar de a una fase: un commit, sin push, mostrar el resultado y esperar el OK de Diego antes de la siguiente.
 - `_fuentes/` y `escuela/textos/` van en `.gitignore`. Los PDF y el texto de la lección no van al repositorio ni al sitio.
+- **Cambio (31/12/2026):** con la autorización del director de publicaciones, `escuela/textos/<trimestre>.js` sí va al repositorio y al sitio, con su crédito al pie. El informe, el `.txt`, el `.json`, los PDF y los libros de Elena de White siguen afuera.
 - Si una decisión afecta datos guardados o el PDF contradice este plan, parar y preguntar.
 
 ## Fase 12 — Convertir la lección ✅ Hecha (30/12/2026)

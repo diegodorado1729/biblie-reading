@@ -968,3 +968,5 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .material__textos { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .material__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .material__linea { display: block; overflow-wrap: anywhere; }
+
+.esc-lectura .esc-credito { color: var(--color-muted); font-family: var(--font-display); font-size: 0.75em; }
