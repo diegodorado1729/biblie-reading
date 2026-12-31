@@ -27,6 +27,14 @@ RANGO = re.compile(rf'(\d{{1,3}})(?:{RAYA}(\d{{1,3}}))?(?!\d|:\d)')
 SEPARADOR = re.compile(r'\s*[;,]\s*(?:y\s+)?|\s+y\s+')
 # Un número sin ":" solo continúa una referencia si detrás no sigue una frase.
 FIN = re.compile(r'\s*(?:$|[)\];.,:?!»”—–]|y\s|del\s+cap)')
+# Tras "versículo, N" el número es otro versículo aunque siga la frase, salvo que cuente otra cosa.
+UNIDAD = re.compile(r'\s*(?:%|(?:por\s+ciento|mil|millones|veces|años|meses|semanas|días|horas|siglos|tardes|mañanas|personas'
+                    r'|reyes|reinos|cuernos|capítulos|versículos)(?![\w]))|\.\d{3}', re.IGNORECASE)
+
+
+def otro_versiculo(separador, texto, fin):
+    """¿El número que termina en "fin" va tras una coma y no cuenta otra cosa?"""
+    return ',' in separador and 'y' not in separador and not UNIDAD.match(texto, fin)
 
 
 class Resolutor:
@@ -133,7 +141,10 @@ class Resolutor:
                 item = self._item(libro, m)
             elif ';' in sep[0] and con_versiculos:
                 break
-            elif not FIN.match(texto, m.end()) and (con_versiculos or 'y' not in sep[0]):
+            elif UNIDAD.match(texto, m.end()):
+                break
+            elif not (con_versiculos and otro_versiculo(sep[0], texto, m.end())) \
+                    and not FIN.match(texto, m.end()) and (con_versiculos or 'y' not in sep[0]):
                 break
             elif con_versiculos:
                 v, a = int(m[1]), int(m[5]) if m[5] else None
@@ -157,9 +168,11 @@ class Resolutor:
         if m and m[2] is not None:
             return pos
         primero = True
+        separador = ''
         while True:
             m = RANGO.match(texto, pos)
-            if not m or (not primero and not FIN.match(texto, m.end())):
+            if not m or (not primero and (UNIDAD.match(texto, m.end())
+                    or not (otro_versiculo(separador, texto, m.end()) or FIN.match(texto, m.end())))):
                 return pos
             v, a = int(m[1]), int(m[2]) if m[2] else None
             desde = inicio if primero else m.start()
@@ -176,6 +189,7 @@ class Resolutor:
             if not sep or LIBRO.match(texto, sep.end()):
                 return m.end()
             pos = sep.end()
+            separador = sep[0]
 
     def _capitulos(self, texto, inicio, pos, hallados):
         primero = True
