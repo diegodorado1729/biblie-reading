@@ -477,7 +477,10 @@ function mostrarSelector() {
 function mostrarEscuela(ruta) {
     mostrarPantalla(ruta.tipo);
     salirDelPlan();
-    Avisos.en(document.getElementById('avisoEscuela'), 'escuela-sabatica');
+    // El aviso va solo en la lista de lecciones: ni en los días ni en "Mis notas".
+    const aviso = document.getElementById('avisoEscuela');
+    aviso.hidden = ruta.tipo !== 'escuela';
+    if (!aviso.hidden) Avisos.en(aviso, 'escuela-sabatica');
     const inicial = rutaInicial;
     Escuela.mostrar(ruta, destino => { if (!inicial) moverFocoTrasNavegar(destino); });
 }
