@@ -312,6 +312,8 @@ Notas
 
 ## Fase 14 — Maestros y carga de material
 
+✅ Punto 3 adelantado (31/12/2026, antes de la 13B): "Mi material" en `material.js`, con los libros y la lección. Falta el material para maestros; se suma como otro tipo en `TIPOS`.
+
 1. `scripts/pdf-a-maestros.py <pdf> <trimestre>`: toma el número de lección del título. Reconoce Parte I, II y III, subtítulos, texto clave, enfoque de estudio y listas de preguntas, con versículos enlazados. Salida en `escuela/textos/`, ignorada por git. Agregar una semana no modifica las otras.
 2. Ajuste "Material para maestros", apagado por defecto. Al activarlo aparece "Maestros" después del viernes, con las mismas notas, subrayados y campos opcionales en las preguntas. Si falta esa semana: "Todavía no cargaste el material de esta lección". Apagarlo no borra las notas.
 3. "Mi material" en Ajustes: cargar, ver y quitar archivos `.json` de lección, maestros o libros. Se guardan solo en ese navegador, con IndexedDB. `scripts/pdf-a-libro.py` también genera el `.json`; para los libros actuales, partir de los `.js` existentes.

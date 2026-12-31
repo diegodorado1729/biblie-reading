@@ -2,6 +2,8 @@
 """Convierte un PDF de EGW Writings al formato libros/<planId>.js que usa el lector.
 
 Uso:  python3 scripts/pdf-a-libro.py <libro.pdf> <planId>
+      python3 scripts/pdf-a-libro.py --json <planId>     (solo el .json, desde el .js ya convertido)
+Genera libros/<planId>.js y libros/<planId>.json (este último se carga desde "Mi material").
 Requiere: pip install pymupdf
 
 El resultado contiene el texto completo del libro: libros/ está en .gitignore y no se
@@ -222,11 +224,31 @@ def base_de_letras(bloques, paginas, plan):
     return {n: (1 if n in sueltas else base) for n in paginas}
 
 
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def escribir_json(plan_id, libro):
+    """Archivo que se carga desde "Mi material". Tiene el texto completo: no se publica."""
+    destino = RAIZ / 'libros' / f'{plan_id}.json'
+    datos = {'app': 'biblie-reading', 'tipo': 'libro', 'v': 1, 'planId': plan_id, 'libro': libro}
+    destino.write_text(json.dumps(datos, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
+    print(f'{destino}: {destino.stat().st_size // 1024} KB')
+
+
+def desde_js(plan_id):
+    """Genera el .json a partir del libros/<planId>.js ya convertido, sin volver a leer el PDF."""
+    texto = (RAIZ / 'libros' / f'{plan_id}.js').read_text(encoding='utf-8')
+    marca = f"window.LIBROS['{plan_id}'] = "
+    escribir_json(plan_id, json.loads(texto[texto.index(marca) + len(marca):].strip().removesuffix(';')))
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == '--json':
+        return desde_js(sys.argv[2])
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     pdf, plan_id = sys.argv[1:]
-    raiz = Path(__file__).resolve().parent.parent
+    raiz = RAIZ
     bloques, pendientes = convertir(pdf)
     paginas = ubicar_paginas(bloques, pendientes)
     paginas.setdefault(5, [0, 0])
@@ -256,6 +278,7 @@ def main():
                        f"window.LIBROS['{plan_id}'] = {json.dumps(libro, ensure_ascii=False, separators=(',', ':'))};\n",
                        encoding='utf-8', newline='\n')
     print(f'{destino}: {len(limpios)} bloques, páginas {min(paginas)}-{max(paginas)}, {destino.stat().st_size // 1024} KB')
+    escribir_json(plan_id, libro)
 
 
 if __name__ == '__main__':

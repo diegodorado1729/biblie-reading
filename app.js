@@ -248,7 +248,9 @@ function tituloDeLectura(lectura) {
     return fecha ? `Lectura del ${fechaCorta(fecha)}` : `Lectura del día ${lectura.dia}`;
 }
 
-const planesConLibro = () => PLANES_ENCUENTRO.filter(plan => plan.libro);
+// Hay texto si el plan trae su archivo local o si la persona cargó el suyo.
+const tieneLibro = plan => Boolean(plan.libro || Material.libro(plan.id));
+const planesConLibro = () => PLANES_ENCUENTRO.filter(tieneLibro);
 
 function seccionDisponible(seccion) {
     return seccion.requiereLibros ? planesConLibro().length > 0 : Boolean(seccion.disponible);
@@ -600,7 +602,11 @@ function resolverRuta() {
     return { tipo: 'invalida' };
 }
 
+// Rutas cuyo contenido depende del material guardado: se dibujan cuando IndexedDB ya respondió.
+const rutaNecesitaMaterial = () => /^#(libros|escuela)(\/|$)|^#plan\/[^/]+\/leer/.test(location.hash);
+
 function renderizarRuta() {
+    if (!Material.preparado() && rutaNecesitaMaterial()) return;
     let ruta = resolverRuta();
     if (ruta.tipo === 'invalida') {
         limpiarHash();
@@ -1046,7 +1052,7 @@ function abrirLectura(plan, dia) {
     prepararLibro(false);
     detalleLectura.scrollTop = 0;
     moverFocoTrasNavegar(tituloLector);
-    if (plan.libro) abrirLibro(plan, dia);
+    if (tieneLibro(plan)) abrirLibro(plan, dia);
 }
 
 function salirDeLaLectura() {
@@ -1153,6 +1159,12 @@ function prepararLibro(conLibro, cargando = false) {
     mostrarNotas(false);
 }
 
+// Los títulos vienen del libro (que puede ser un archivo cargado): van como texto, no como HTML.
+function llenarCapitulos() {
+    selectorCapitulo.replaceChildren(...vistaActual.capitulos.map((capitulo, i) =>
+        new Option(`${capitulo.numero ? `${capitulo.numero}. ` : ''}${capitulo.titulo}`, String(i))));
+}
+
 async function abrirLibro(plan, dia) {
     const referencia = referenciaActualLector;
     const vigente = () => lectorAbierto() && planActual === plan && lectorDia === dia;
@@ -1185,8 +1197,7 @@ async function abrirLibro(plan, dia) {
         : vistaActual.resaltar(rango, `Día ${dia} · ${referencia}`, `Fin de la lectura del día ${dia}`);
     vistaActual.raiz.querySelector('.libro__fin').after(casillaFin);
     textoLibro.replaceChildren(vistaActual.raiz);
-    selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
-        `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
+    llenarCapitulos();
     const detalleAbierto = lectorEspiritu.classList.contains('detalle-abierto');
     prepararLibro(true);
     mostrarNotas(detalleAbierto);
@@ -1537,8 +1548,7 @@ async function abrirLecturaLibre(plan) {
     vistaActual.limpiar();
     inicioLectura = null;
     textoLibro.replaceChildren(vistaActual.raiz);
-    selectorCapitulo.innerHTML = vistaActual.capitulos.map((capitulo, i) =>
-        `<option value="${i}">${capitulo.numero ? `${capitulo.numero}. ` : ''}${escaparHtml(capitulo.titulo)}</option>`).join('');
+    llenarCapitulos();
     prepararLibro(true);
     lectorMovido = false;
 
@@ -1981,8 +1991,42 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('focus', verificarCambioDeDia);
 setInterval(verificarCambioDeDia, 60_000);
 
+// Se cargó o quitó material (acá o en otra pestaña): se actualiza lo que está a la vista.
+function alCambiarMaterial(ids) {
+    ids.filter(id => id.startsWith('libro:')).forEach(id => { delete vistasLibro[id.slice('libro:'.length)]; });
+    const cambiaLibro = plan => Boolean(plan) && ids.includes(`libro:${plan.id}`);
+
+    if (pantallaActual === 'lector') {
+        if (cambiaLibro(modoLibre)) {
+            const plan = modoLibre;
+            finalizarLecturaLibre();
+            if (tieneLibro(plan)) abrirLecturaLibre(plan);
+            else renderizarRuta();
+        } else if (!modoLibre && cambiaLibro(planActual)) {
+            casillaFin.remove();
+            textoLibro.replaceChildren();
+            if (tieneLibro(planActual)) abrirLibro(planActual, lectorDia);
+            else prepararLibro(false);
+        }
+    } else if (pantallaActual === 'inicio') {
+        renderizarInicio();
+    } else if (pantallaActual === 'libros') {
+        if (planesConLibro().length) renderizarLibros();
+        else renderizarRuta();
+    } else if (pantallaActual === 'escuela' || pantallaActual === 'leccion') {
+        if (ids.some(id => id.startsWith('leccion:'))) Escuela.actualizarTexto();
+    }
+}
+
+Material.alCambiar(alCambiarMaterial);
+
 hoyMostrado = hoyISO();
 aplicarEscalaLector();
 cargarConfiguracionInicial();
 renderizarRuta();
 programarMedianoche();
+// Al terminar de leer IndexedDB: se dibuja la ruta que esperaba, o se actualiza lo ya dibujado.
+Material.listo.then(() => {
+    if (rutaNecesitaMaterial()) renderizarRuta();
+    else alCambiarMaterial(Material.lista().map(registro => registro.id));
+});

@@ -5,6 +5,8 @@ const Libros = (function () {
     const cargas = {};
 
     function cargar(planId) {
+        const propio = Material.libro(planId);
+        if (propio) return Promise.resolve(propio);
         if (!cargas[planId]) {
             cargas[planId] = new Promise((resolver, rechazar) => {
                 const guion = document.createElement('script');

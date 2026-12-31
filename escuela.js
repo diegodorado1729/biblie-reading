@@ -85,7 +85,8 @@ const Escuela = (function () {
 
     /* ---------- texto completo, solo si está ---------- */
 
-    const textoDe = trimestre => (window.ESCUELA_TEXTOS || {})[trimestre] || null;
+    // Primero el archivo que cargó la persona; si no, el local (que el sitio publicado no tiene).
+    const textoDe = trimestre => Material.leccion(trimestre) || (window.ESCUELA_TEXTOS || {})[trimestre] || null;
     const textoResuelto = trimestre => !window.ESCUELA_CON_TEXTO || textoDe(trimestre) || cargas.get(trimestre) === 'falta';
 
     function cargarTexto(trimestre, alTerminar) {
@@ -397,7 +398,9 @@ const Escuela = (function () {
     }
 
     function cuerpoSinTexto(dia) {
-        const salida = [nodo('p', 'esc-aviso', 'Usalo junto con tu folleto.')];
+        const cargar = boton('boton', 'Cargar mi archivo', () => {});
+        cargar.dataset.cargarMaterial = '';
+        const salida = [nodo('p', 'esc-aviso', 'Usalo junto con tu folleto.'), cargar];
         if (dia.refs.length) {
             const lista = nodo('ul', 'esc-versiculos');
             dia.refs.forEach(ref => {
@@ -710,6 +713,16 @@ const Escuela = (function () {
         ofrecerSiguiente();
     }
 
+    // Se cargó o quitó el texto de la lección: el día se vuelve a armar en el mismo lugar.
+    function actualizarTexto() {
+        if (!vista || !vista.n) return;
+        guardar();
+        const actual = vista;
+        cargarTexto(actual.trimestre, () => {
+            if (vista === actual) dibujarDia();
+        });
+    }
+
     function refrescar() {
         alCambiarAlmacen(null);
         if (vista && vista.n) aplicarTamano();
@@ -728,5 +741,5 @@ const Escuela = (function () {
         if (contenedor().contains(document.activeElement) && document.activeElement.matches('textarea')) dejarALaVista(document.activeElement);
     });
 
-    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar };
+    return { resolver, mostrar, salir, guardar, alCambiarAlmacen, cambiarDia, refrescar, actualizarTexto };
 })();
