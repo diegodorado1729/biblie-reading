@@ -2,6 +2,10 @@
 """Genera biblia/rv1909/ desde la Reina-Valera 1909 (dominio público) de eBible.org.
 
 Uso:  python -X utf8 scripts/biblia-rv1909.py <spaRV1909_vpl.txt>
+
+Actualiza solo la ortografía, palabra por palabra, con la lista cerrada REEMPLAZOS. No cambia
+palabras, orden, puntuación, corchetes ni numeración, y comprueba que al deshacer los reemplazos
+queda el texto de la fuente.
 Fuente:    https://ebible.org/Scriptures/spaRV1909_vpl.zip
 Licencia:  https://ebible.org/spaRV1909/copyright.htm  ("Public Domain / Dominio Público")
 
@@ -10,6 +14,7 @@ casilleros vacíos o junta el sobrante en el último versículo. AJUSTES lo corr
 solo dice dónde cortar un versículo y dónde unir dos. Cada punto se revisó contra la KJV, cuya
 numeración (la de biblia_es.py) es la que sigue la app.
 """
+import collections
 import json
 import re
 import sys
@@ -21,7 +26,7 @@ import biblia_es  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / 'biblia' / 'rv1909'
-CREDITO = '// Reina-Valera 1909. Dominio público. Fuente: eBible.org (https://ebible.org/spaRV1909/copyright.htm).\n'
+CREDITO = '// Reina-Valera 1909, ortografía actualizada. Dominio público. Fuente: eBible.org (https://ebible.org/spaRV1909/copyright.htm).\n'
 
 # Libro -> ({(cap, vers) de la fuente: [texto donde empieza cada versículo nuevo]}, {(cap, vers) que se une al siguiente})
 AJUSTES = {
@@ -43,6 +48,72 @@ AJUSTES = {
 
 # Abreviaturas que usan los planes y que biblia_es.py no tiene.
 OTRAS_ABREVIATURAS = {'Salmos': ['Sal', 'Salmo'], 'Ezequiel': ['Eze'], 'Oseas': ['Ose'], 'Nahúm': ['Na']}
+
+
+# Lista cerrada "antes:después", en minúsculas. Se respeta la mayúscula de cada aparición.
+REEMPLAZOS = dict(par.split(':') for par in """
+    á:a é:e ó:o ú:u
+    fué:fue fuí:fui vió:vio dió:dio ví:vi tí:ti dí:di há:ha hé:he pié:pie piés:pies
+    jerusalem:jerusalén
+    destruído:destruido destruída:destruida destruídos:destruidos destruídas:destruidas destruídme:destruidme
+    constituído:constituido constituída:constituida constituídos:constituidos constituídas:constituidas
+    instruído:instruido instruída:instruida instruídos:instruidos instruídas:instruidas
+    restituído:restituido restituída:restituida restituídos:restituidos restituídas:restituidas
+    excluído:excluido excluída:excluida derruído:derruido derruída:derruida
+    huído:huido huída:huida huídos:huidos huídas:huidas rehuído:rehuido
+    atribuído:atribuido contribuído:contribuido distribuído:distribuido retribuído:retribuido
+    concluído:concluido disminuído:disminuido sustituído:sustituido fluído:fluido judáica:judaica
+    oyéndo:oyendo enviándo:enviando viéndo:viendo preguntándo:preguntando amonestándo:amonestando
+    agradándo:agradando hablándo:hablando condenándo:condenando haciéndo:haciendo poniéndo:poniendo
+    echándo:echando tomándo:tomando sabiéndo:sabiendo mirándo:mirando adorándo:adorando
+    repartiéron:repartieron presentáron:presentaron pusiéron:pusieron saqueáron:saquearon
+    guárda:guarda posée:posee protésto:protesto fálta:falta hécho:hecho ruégo:ruego sáca:saca
+    aderéza:adereza fuérza:fuerza viéras:vieras háce:hace alcánce:alcance hablába:hablaba
+    aláben:alaben pára:para absalóm:absalom
+""".split())
+
+# Se revisaron y NO se aplican: (grupo, palabras, motivo).
+DUDOSAS = [
+    ('Acento que hoy es optativo o discutido', 'éste éstos ésta éstas ése ésa aquél aquélla aquéllos aquéllas sólo',
+     'la Academia recomienda no tildarlas, pero siguen impresas así en muchas ediciones'),
+    ('Como "crió"', 'crió crié crióle fió Sión puá', 'según se pronuncie llevan o no tilde'),
+    ('Grafía que la Academia todavía admite', 'obscuro obscura obscuridad obscurecido obscurecerá obscureció trasportar trasportó',
+     'son formas válidas'),
+    ('Nombres propios', 'Bethlehem Capernaum Ephraim Absalom Adam Beth Jonathán Josaphat Esther Ruth Nathán Assuero Ammón',
+     'la forma actual cambia letras o pronunciación (Belén, Capernaúm, Efraín, Absalón, Adán…)'),
+]
+PALABRA = re.compile(r'[^\W\d_]+')
+
+
+def con_mayusculas(modelo, palabra):
+    if len(modelo) > 1 and modelo.isupper():
+        return palabra.upper()
+    return palabra[0].upper() + palabra[1:] if modelo[0].isupper() else palabra
+
+
+def actualizar(texto, conteo):
+    """Devuelve el texto nuevo y los cambios (posición en el texto nuevo, antes, después)."""
+    partes, cambios, fin, corrido = [], [], 0, 0
+    for m in PALABRA.finditer(texto):
+        antes = m[0]
+        nueva = REEMPLAZOS.get(antes.lower())
+        if nueva is None:
+            continue
+        despues = con_mayusculas(antes, nueva)
+        partes += [texto[fin:m.start()], despues]
+        cambios.append((m.start() + corrido, antes, despues))
+        corrido += len(despues) - len(antes)
+        fin = m.end()
+        conteo[(antes, despues)] += 1
+    return ''.join(partes) + texto[fin:], cambios
+
+
+def deshacer(texto, cambios):
+    for posicion, antes, despues in reversed(cambios):
+        if texto[posicion:posicion + len(despues)] != despues:
+            sys.exit(f'No se puede deshacer {antes!r} -> {despues!r}.')
+        texto = texto[:posicion] + antes + texto[posicion + len(despues):]
+    return texto
 
 
 def slug(nombre):
@@ -116,12 +187,20 @@ def main():
 
     DESTINO.mkdir(parents=True, exist_ok=True)
     indice, cambiados, capitulos_totales, versiculos_totales = [], [], 0, 0
+    conteo, vistas = collections.Counter(), collections.Counter()
     for versiculos, (nombre, abreviaturas, conteos) in zip(fuente, tabla):
         conteos = [int(n) for n in re.split(r'[ ,]+', conteos.strip())]
         if max(c for c, _, _ in versiculos) != len(conteos):
             sys.exit(f'{nombre}: la fuente no tiene {len(conteos)} capítulos.')
         capitulos, movidos = ajustar(nombre, versiculos, conteos)
         cambiados += movidos
+        for capitulo in capitulos:
+            for i, original in enumerate(capitulo):
+                nuevo, cambios = actualizar(original, conteo)
+                if deshacer(nuevo, cambios) != original:
+                    sys.exit(f'{nombre}: al deshacer la ortografía no queda el texto original.')
+                capitulo[i] = nuevo
+                vistas.update(p.lower() for p in PALABRA.findall(original))
         capitulos_totales += len(capitulos)
         versiculos_totales += sum(map(len, capitulos))
         clave = slug(nombre)
@@ -137,6 +216,18 @@ def main():
         f"window.BIBLIA_INDICE = {json.dumps(indice, ensure_ascii=False, separators=(',', ':'))};\n",
         encoding='utf-8', newline='\n')
 
+    sin_uso = [p for p in REEMPLAZOS if not any(a.lower() == p for a, _ in conteo)]
+    print(f'{sum(conteo.values())} reemplazos de ortografía; al deshacerlos queda el texto original.')
+    for (antes, despues), n in sorted(conteo.items(), key=lambda x: (-x[1], x[0])):
+        print(f'  {antes} -> {despues}: {n}')
+    if sin_uso:
+        print('  (en la lista y sin apariciones: ' + ', '.join(sin_uso) + ')')
+    print('Dudosas, sin aplicar:')
+    for grupo, palabras, motivo in DUDOSAS:
+        hay = [f'{p} {vistas[p.lower()]}' for p in dict.fromkeys(palabras.split()) if vistas[p.lower()]]
+        print(f'  {grupo} ({motivo}): ' + ', '.join(hay))
+    encliticos = sum(n for p, n in vistas.items() if re.search('[áéíóú].*(me|te|se|le|les|lo|los|la|las|nos)$', p))
+    print(f'  Verbos con pronombre y tilde (levantóse, dióle, guiaráme…): unas {encliticos} apariciones, sin tocar.')
     print(f'66 libros, {capitulos_totales} capítulos, {versiculos_totales} versículos, ninguno vacío.')
     print(f'{len(cambiados)} versículos cambian de número respecto de la fuente. Por capítulo (fuente -> app):')
     por_capitulo = {}

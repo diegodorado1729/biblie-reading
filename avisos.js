@@ -19,7 +19,7 @@ const AVISOS = {
     biblia: {
         imagen: 'biblia',
         titulo: 'Qué Biblia usamos',
-        texto: 'Usamos la Reina-Valera 1909, que es de dominio público. La Reina-Valera 1960 tiene derechos reservados, por eso solo la enlazamos. Estamos buscando una versión más moderna que se pueda incluir.'
+        texto: 'Usamos la Reina-Valera 1909, que es de dominio público, con la ortografía actualizada. La Reina-Valera 1960 tiene derechos reservados, por eso solo la enlazamos. Estamos buscando una versión más moderna que se pueda incluir.'
     },
     'libros-elena-white': {
         imagen: 'libros',
