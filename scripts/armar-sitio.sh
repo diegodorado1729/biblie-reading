@@ -17,6 +17,8 @@ cp index.html "$destino/"
 cp ./*.css "$destino/"
 cp ./*.js "$destino/"
 cp -r planes "$destino/planes"
+# pdf.js con su licencia: convierte en el navegador el PDF que cargue cada persona.
+cp -r vendor "$destino/vendor"
 # Reina-Valera 1909, de dominio público.
 cp -r biblia "$destino/biblia"
 # Escuela Sabática: índice, código y, con autorización, el texto de cada trimestre (solo el .js).

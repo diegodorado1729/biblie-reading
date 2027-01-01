@@ -7,9 +7,13 @@
     const resultado = document.getElementById('resultadoMaterial');
     const archivo = document.getElementById('archivoMaterial');
     const btnCargar = document.getElementById('cargarMaterial');
+    const conversion = document.getElementById('conversionMaterial');
+    const avanceTexto = document.getElementById('conversionTexto');
+    const barra = document.getElementById('conversionBarra');
 
     let porQuitar = null;
     let origen = null;
+    let enCurso = null; // AbortController de la carga en marcha
 
     function nodo(etiqueta, clase = '', texto = '') {
         const nuevo = document.createElement(etiqueta);
@@ -87,23 +91,69 @@
     function abrir() {
         if (dialogo.open) return;
         porQuitar = null;
-        resultado.textContent = '';
+        if (!enCurso) resultado.textContent = '';
         dibujar();
         abrirDialogo(dialogo, btnCargar);
         focoTrasDialogo = null;
     }
 
+    // Por el contenido; el nombre solo cuenta para explicar bien un PDF dañado.
+    async function esPDF(fichero) {
+        if (/\.pdf$/i.test(fichero.name) || fichero.type === 'application/pdf') return true;
+        try {
+            return (await fichero.slice(0, 1024).text()).includes('%PDF-');
+        } catch {
+            return false;
+        }
+    }
+
+    const referencias = planId => window.PLANES_DATOS[planId].map(lectura => lectura.espirituprofecia).filter(Boolean);
+
+    // Convierte el PDF y guarda el resultado como si fuera un .json: pasa por la misma validación.
+    async function cargarPDF(fichero, senal) {
+        conversion.hidden = false;
+        barra.removeAttribute('value');
+        avanceTexto.textContent = `${fichero.name}: abriendo el PDF…`;
+        try {
+            const { planId, libro } = await LibroPDF.leer(fichero, {
+                referencias, senal,
+                avance: (pagina, total) => {
+                    barra.max = total;
+                    barra.value = pagina;
+                    avanceTexto.textContent = `${fichero.name}: página ${pagina} de ${total}`;
+                }
+            });
+            avanceTexto.textContent = `${fichero.name}: guardando…`;
+            const json = JSON.stringify({ app: 'biblie-reading', tipo: 'libro', v: 1, planId, libro });
+            return await Material.cargar(new File([json], fichero.name));
+        } catch (error) {
+            if (error instanceof LibroPDF.Cancelado) return { ok: false, cancelado: true, nombre: fichero.name };
+            const mensaje = error instanceof LibroPDF.Rechazo ? error.message : 'No se pudo convertir el PDF.';
+            return { ok: false, nombre: fichero.name, mensaje };
+        } finally {
+            conversion.hidden = true;
+        }
+    }
+
     async function cargarArchivos(ficheros) {
         abrir();
+        if (enCurso) return;
+        const control = enCurso = new AbortController();
+        btnCargar.disabled = true;
         resultado.textContent = 'Revisando…';
         const lineas = [];
         // De a uno: un archivo inválido no afecta a los demás.
         for (const fichero of ficheros) {
-            const r = await Material.cargar(fichero);
-            lineas.push(r.ok ? linea(`${r.nombre}: cargado.`) : linea(`${r.nombre}: no se cargó. ${r.mensaje}`, true));
+            if (control.signal.aborted) break;
+            const r = await (await esPDF(fichero) ? cargarPDF(fichero, control.signal) : Material.cargar(fichero));
+            if (r.cancelado) lineas.push(linea(`${r.nombre}: cancelado. No se guardó nada.`));
+            else lineas.push(r.ok ? linea(`${r.nombre}: cargado.`) : linea(`${r.nombre}: no se cargó. ${r.mensaje}`, true));
         }
+        enCurso = null;
+        btnCargar.disabled = false;
         resultado.replaceChildren(...lineas);
         dibujar();
+        if (dialogo.open) btnCargar.focus();
     }
 
     // Los botones "Cargar mi archivo" abren directamente el selector del sistema.
@@ -124,7 +174,9 @@
         if (ficheros.length) cargarArchivos(ficheros);
     });
     document.getElementById('cerrarMaterial').addEventListener('click', () => dialogo.close());
+    document.getElementById('cancelarConversion').addEventListener('click', () => enCurso?.abort());
     dialogo.addEventListener('close', () => {
+        enCurso?.abort(); // cerrar el diálogo también cancela
         if (origen && origen.isConnected && origen.getClientRects().length > 0) origen.focus();
         origen = null;
     });

@@ -6,6 +6,8 @@ Uso:  python3 scripts/pdf-a-libro.py <libro.pdf> <planId>
 Genera libros/<planId>.js y libros/<planId>.json (este último se carga desde "Mi material").
 Requiere: pip install pymupdf
 
+libro-pdf.js hace lo mismo en el navegador: un cambio acá va también allá.
+
 El resultado contiene el texto completo del libro: libros/ está en .gitignore y no se
 publica hasta tener la licencia por escrito.
 

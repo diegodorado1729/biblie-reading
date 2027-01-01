@@ -1,0 +1,3 @@
+pdf.js (pdfjs-dist 3.11.174, build legacy), de Mozilla. Licencia Apache 2.0, en LICENSE.
+Los dos .js son los publicados en npm, sin cambios. Se usa solo para leer texto, siempre con isEvalSupported: false
+(CVE-2024-4367).

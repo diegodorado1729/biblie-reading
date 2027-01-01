@@ -383,6 +383,16 @@ Investigación del punto 8 (31/12/2026, ninguna integrada). Todas figuran en eBi
 4. Vista previa mientras se elige, sin guardar en cada movimiento. Guardar `{ v: 1, fondo, letra: null }`; "letra" queda para después. Entra en el respaldo y se valida.
 5. Prueba automática: 500 colores repartidos por todo el espectro, incluidos grises medios y colores muy saturados. Ninguno puede quedar por debajo de los contrastes pedidos.
 
+## Fase 18 — Cargar el PDF del libro ✅ Hecha (01/01/2027)
+
+1. "Mi material" acepta también los PDF de Patriarcas y Profetas (1954) y Profetas y Reyes (1957) del White Estate. La conversión se hace en el navegador (`libro-pdf.js`); el PDF no se sube ni se guarda, solo el resultado.
+2. pdf.js en `vendor/pdfjs/` con su licencia, cargado solo al elegir un PDF. Sin servicios externos. Versión 3.11.174 (la última que carga con `file://`), con `isEvalSupported: false` (CVE-2024-4367).
+3. Misma lógica que `scripts/pdf-a-libro.py`; con los dos PDF originales el resultado es idéntico a `libros/<planId>.json`.
+4. El libro se reconoce por su portada, no por el nombre; otro libro u otra edición se explica.
+5. Avance, cancelar, página sin bloquear y la misma validación que un `.json` antes de guardar.
+6. Los avisos dicen que se puede cargar el PDF oficial.
+7. Los PDF y los textos siguen fuera del repositorio y del sitio.
+
 ## Después de v0
 **Libros.** El lector con libro ya funciona con Profetas y Reyes (28/12), solo en local.
 - Agregar un libro: `python3 scripts/pdf-a-libro.py <libro.pdf> <planId>` y `libro: true` en `planes.js`.

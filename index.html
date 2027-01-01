@@ -250,7 +250,7 @@
                     <li id="itemBiblia"><span class="rotulo">Biblia</span><span id="referenciaBiblia"></span></li>
                     <li id="itemLibro"><span class="rotulo">Espíritu de Profecía</span><span id="referenciaLector" class="referencia-lector"></span></li>
                 </ul>
-                <p id="sinLibro" class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá. <button class="boton" type="button" data-cargar-material>Cargar mi archivo</button></p>
+                <p id="sinLibro" class="sin-libro">El texto de este libro todavía no está disponible. Podés leerlo en tu ejemplar y guardar tus notas acá, o cargar el PDF oficial del White Estate. <button class="boton" type="button" data-cargar-material>Cargar mi archivo</button></p>
                 <section id="panelNotas" class="panel-notas">
                     <label for="nuevaNota">Nota para esta referencia</label>
                     <div class="editor-nota">
@@ -317,9 +317,15 @@
     <dialog id="dialogoMaterial" class="dialogo dialogo--importar" aria-labelledby="tituloMaterial">
         <h2 id="tituloMaterial">Mi material</h2>
         <p class="dialogo__texto">Los archivos que cargues quedan solo en este navegador: no se suben a ningún lado y el respaldo no los incluye. Puede que tengas que cargarlos de nuevo, por ejemplo si borrás los datos del sitio o cambiás de dispositivo.</p>
+        <p class="dialogo__texto">Podés elegir un .json o el PDF oficial del White Estate de Patriarcas y Profetas (1954) o de Profetas y Reyes (1957). El PDF se convierte acá, en tu dispositivo: no se sube ni se guarda, solo el resultado.</p>
         <ul id="listaMaterial" class="material__lista"></ul>
+        <div id="conversionMaterial" class="material__avance" hidden>
+            <p id="conversionTexto" class="dialogo__texto"></p>
+            <progress id="conversionBarra" aria-label="Avance de la lectura del PDF"></progress>
+            <button id="cancelarConversion" class="boton" type="button">Cancelar</button>
+        </div>
         <p id="resultadoMaterial" class="dialogo__texto" role="status" aria-live="polite"></p>
-        <input id="archivoMaterial" type="file" accept=".json,application/json" multiple hidden>
+        <input id="archivoMaterial" type="file" accept=".json,.pdf,application/json,application/pdf" multiple hidden>
         <div class="dialogo__botones">
             <button id="cerrarMaterial" class="boton" type="button">Cerrar</button>
             <button id="cargarMaterial" class="boton boton--principal" type="button">Cargar archivos</button>
@@ -369,6 +375,7 @@
     <script src="planes/profetas-reyes.js"></script>
     <script src="lector.js"></script>
     <script src="material.js"></script>
+    <script src="libro-pdf.js"></script>
     <script src="biblia/versiones.js"></script>
     <script src="biblia/rv1909/indice.js"></script>
     <script src="biblia.js"></script>

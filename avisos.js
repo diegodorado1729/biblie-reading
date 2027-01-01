@@ -9,7 +9,7 @@ const AVISOS = {
     encuentro: {
         imagen: 'encuentro',
         titulo: 'Sobre los libros del plan',
-        texto: 'El texto de los libros no se muestra por derechos de autor. Usá tu ejemplar o el PDF oficial del White Estate; si tenés tu archivo, cargalo en Ajustes → Mi material. Los números de página siguen las ediciones de 1954 (Patriarcas y Profetas) y 1957 (Profetas y Reyes).'
+        texto: 'El texto de los libros no se muestra por derechos de autor. Usá tu ejemplar, o cargá el PDF oficial del White Estate en Ajustes → Mi material para leerlo acá. Los números de página siguen las ediciones de 1954 (Patriarcas y Profetas) y 1957 (Profetas y Reyes).'
     },
     'escuela-sabatica': {
         imagen: 'sabatica',
@@ -24,7 +24,7 @@ const AVISOS = {
     'libros-elena-white': {
         imagen: 'libros',
         titulo: 'Sobre los libros',
-        texto: 'Los libros no se muestran por derechos de autor. Pedimos la licencia para incluirlos. Mientras tanto podés cargar tu propio archivo.',
+        texto: 'Los libros no se muestran por derechos de autor. Pedimos la licencia para incluirlos. Mientras tanto podés cargar el PDF oficial del White Estate (o tu archivo .json).',
         cargar: true
     }
 };

@@ -901,6 +901,10 @@ html.movimiento-reducido *, html.movimiento-reducido *::before, html.movimiento-
 .esc-pregunta { font-weight: 700; }
 .esc-mae-parte { padding-top: 0.6em; border-bottom: var(--rule-hair) solid var(--color-ink); font-size: 1.3em; line-height: 1.15; }
 .esc-mae-subtitulo { font-size: 1.1em; line-height: 1.2; }
+.material__avance { display: grid; gap: var(--space-xs); justify-items: start; }
+.material__avance[hidden] { display: none; }
+.material__avance progress { width: 100%; accent-color: var(--color-accent); }
+.material__avance .dialogo__texto { overflow-wrap: anywhere; }
 .menu-campo .menu-casilla { display: flex; justify-content: flex-start; margin: 0; color: var(--color-ink); }
 .esc-reflexion { padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-ink); font-size: 0.94em; }
 .esc-reflexion > p::before { content: "■ "; }
