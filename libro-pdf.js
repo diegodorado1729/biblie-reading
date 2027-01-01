@@ -91,13 +91,15 @@ const LibroPDF = (function () {
             const texto = limpiar(resto.map(trozo => trozo.texto).join('')).trim();
             let y = Math.min(...llenos.map(trozo => trozo.base - trozo.ascendente * trozo.medida));
             // Igual que PyMuPDF: el espacio que sigue a un asterisco volado tiene el tamaño del texto a la altura del
-            // asterisco, y sube el borde del renglón. De ese borde dependen la ubicación de las marcas de página.
+            // asterisco, y sube el borde del renglón. Ese borde se usa para separar párrafos, no para las marcas.
             resto.forEach((trozo, i) => {
                 if (trozo.volado && /^\s/.test(resto[i + 1]?.texto || '')) y = Math.min(y, trozo.base - trozo.ascendente * medida);
             });
             if (y < 66 && medida < 12.5) return;
             if (y > 735 && /^[\dIVX ]+$/.test(texto)) return;
-            lineas.push({ n, x: primero.x, y, m: medida, negrita: primero.negrita, t: texto, marca: null });
+            // Para ubicar las marcas de página, lo volado no cuenta: vale la altura de lo que está sobre la línea de base.
+            const yMarca = Math.min(...llenos.filter(trozo => !trozo.volado).map(trozo => trozo.base - trozo.ascendente * trozo.medida));
+            lineas.push({ n, x: primero.x, y, yMarca: Number.isFinite(yMarca) ? yMarca : y, m: medida, negrita: primero.negrita, t: texto, marca: null });
         });
         lineas = lineas.sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x);
 
@@ -110,12 +112,12 @@ const LibroPDF = (function () {
 
         marcas.forEach(([y, numero]) => {
             if (!unidas.length) return;
-            const cerca = unidas.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a));
-            if (Math.abs(cerca.y - y) <= 5) {
+            const cerca = unidas.reduce((a, b) => (Math.abs(b.yMarca - y) < Math.abs(a.yMarca - y) ? b : a));
+            if (Math.abs(cerca.yMarca - y) <= 5) {
                 cerca.marca = numero;
             } else {
                 // Entre dos bloques: la página nueva empieza en el que sigue.
-                const arriba = unidas.filter(linea => linea.y < y);
+                const arriba = unidas.filter(linea => linea.yMarca < y);
                 if (arriba.length) arriba[arriba.length - 1].marcaFin = numero;
             }
         });

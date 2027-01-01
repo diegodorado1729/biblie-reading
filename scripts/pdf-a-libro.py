@@ -45,6 +45,11 @@ def leer_lineas(pdf):
                 if not texto.strip():
                     continue
                 x0, y0, x1, _ = linea['bbox']
+                # Un asterisco volado (y el espacio que lo sigue) sube el borde del renglón. Para ubicar las marcas
+                # de página se usa la altura de lo que está sobre la línea de base.
+                base = max(s['origin'][1] for s in tramos)
+                en_base = [s['bbox'][1] for s in tramos if base - s['origin'][1] < 0.5 and s['text'].strip()]
+                y_marca = min(en_base) if any(base - s['origin'][1] >= 0.5 for s in tramos) else y0
                 medida = max(s['size'] for s in tramos if s['text'].strip())
                 marca = re.fullmatch(r'\s*\[(\d+)\]\s*', texto)
                 if marca and (x0 < 62 or x0 > 460):
@@ -54,7 +59,7 @@ def leer_lineas(pdf):
                     continue
                 if y0 > 735 and re.fullmatch(r'[\dIVX ]+', texto.strip()):
                     continue
-                lineas.append({'n': n, 'x': x0, 'y': y0, 'm': medida, 'negrita': 'Medi' in tramos[0]['font'],
+                lineas.append({'n': n, 'x': x0, 'y': y0, 'y_marca': y_marca, 'm': medida, 'negrita': 'Medi' in tramos[0]['font'],
                                't': texto.strip(), 'marca': None})
         lineas.sort(key=lambda l: (round(l['y']), l['x']))
         unidas = []
@@ -64,15 +69,15 @@ def leer_lineas(pdf):
             else:
                 unidas.append(l)
         for y, numero in marcas:
-            cerca = min(unidas, key=lambda l: abs(l['y'] - y), default=None)
+            cerca = min(unidas, key=lambda l: abs(l['y_marca'] - y), default=None)
             if cerca is None:
                 print(f'Aviso: marca [{numero}] en una página sin texto ({n + 1} del PDF); se omite', file=sys.stderr)
                 continue
-            if abs(cerca['y'] - y) <= 5:
+            if abs(cerca['y_marca'] - y) <= 5:
                 cerca['marca'] = numero
             else:
                 # Entre dos bloques: la página nueva empieza en el que sigue.
-                arriba = [l for l in unidas if l['y'] < y]
+                arriba = [l for l in unidas if l['y_marca'] < y]
                 arriba[-1]['marca_fin'] = numero
         yield from unidas
 
